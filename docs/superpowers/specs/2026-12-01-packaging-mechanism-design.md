@@ -166,3 +166,35 @@ Ziwen：“你作为规则制定者，然后 figma 来生成。”代码不再�
   其余主题之后补，同样不用 app 字体。
 - **3 个方案** = 农场资料里得分最高的 3 个主题，按分数排序，第一个标“推荐”。每个方案都写明来自农民哪句话。同分时，和“种什么”匹配的主题优先，再按资料里出现的顺序。农民选一个，之后可以换。
 - Mei 的结果：A Orchard warmth（5 分，故事和理念都提到 fruit），B Made with care（2 分，“pick every fruit by hand”），C Fresh from the farm（2 分，种植方式 “Fresh and seasonal”）。Figma 页面 “Delima Orchard – 3 options”。
+
+## 两层基础：形状 × 版式（2026-12-01，Ziwen：“两层都要”）
+
+包装由三件事组合而成，农民可以分别换：**形状**、**版式**、**字体**。
+
+### 基础形状（4 个，规则推荐一个）
+
+| 形状 | 什么时候推荐 |
+|---|---|
+| 纸浆托 + 腰带 | 1 个，表皮硬，直径约 8 cm 以上；果子本身露在外面 |
+| 纸袋 + 贴纸 | 任何散装农产品；最便宜，适合市集 |
+| 托盘 + 封套 | 2–6 个（1 个时不提供） |
+| 礼盒 | 农民标记为送礼 |
+
+### 基础版式（4 个，每个都能套在腰带、贴纸、封套、盒面上）
+
+| 版式 | 画面 | 默认对应的主题 |
+|---|---|---|
+| 满版主色 Full colour | 商品主色满版，固定信息放奶油色标签 | Orchard warmth、Golden harvest |
+| 盖章标签 Stamp label | 奶油底，主色字，双线框 | Made with care、Rooted in tradition、A neighbourly welcome |
+| 分色块 Split block | 品牌一侧主色，浅色块放固定信息 | Fresh from the farm、Close to nature、Botanical colour |
+| 留白大字 Big type | 奶油底，商品名尽量大；不放农民原话 | Quiet simplicity、Coastal calm |
+
+### AI 推荐怎么组合
+
+- 形状：按上表规则推荐一个，其余可选的列在旁边。
+- 版式 + 字体：取农场得分最高的 3 个主题，每个主题给出默认版式和对应字体，组成 3 个方案，第一个标“推荐”，都注明来自农民哪句话。
+- 农民可以单独换形状、版式或字体，换了不影响另外两样。
+
+Mei：形状推荐纸浆托 + 腰带（也可选纸袋 + 贴纸或礼盒；托盘不提供，因为只卖 1 个）。方案 A 满版主色 + Fraunces，B 盖章标签 + Young Serif，C 分色块 + Archivo。Figma 页面 “Base forms + base layouts”。
+
+留白大字在贴纸上把商品名断成两行（“Pome- / granate”）。是否允许给商品名断字，待 Ziwen 定。
