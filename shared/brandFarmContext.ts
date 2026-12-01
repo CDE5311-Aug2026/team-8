@@ -26,7 +26,7 @@ function matches(theme:Theme,text:string){
  return text.toLowerCase().split(/[.!?;\n]+/).some(sentence=>theme.match.test(sentence)&&!(/\b(?:not|never|without|non[- ])\b/.test(sentence)));
 }
 export function farmBrandRanking(profile:FarmerProfile,tab:BrandTab,request=''){
- const scores=Array.from({length:tab==='Pattern'?4:6},()=>0);
+ const scores=Array.from({length:tab==='Pattern'?4:tab==='Type'?9:6},()=>0);
  for(const item of [...evidence(profile),{label:'Your request',text:request,weight:5}])for(const theme of themes)if(matches(theme,item.text))theme.choices[tab].forEach((option,index)=>{scores[option]+=item.weight*(index===0?4:1);});
  return scores.map((score,index)=>({score,index})).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.index);
 }

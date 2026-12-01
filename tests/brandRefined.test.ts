@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleProfile,signature,validConcept} from '../shared/branding.ts';
-import {brandReason,brandReasonParts,brandLogoFonts,brandMarks,brandPalettes,brandPatterns,contrastRatio,isRefinedBrand,makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,rankedBrandOptions,readableBrandInk,refinedBrandKey,restoreRefinedBrandWork,validBrandSelection} from '../shared/brandRefined.ts';
+import {brandReason,brandReasonParts,brandLogoFonts,brandMarks,brandPalettes,brandPatterns,contrastRatio,isRefinedBrand,makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,rankedBrandOptions,readableBrandInk,refinedBrandKey,restoreRefinedBrandWork,validBrandSelection,brandSignatureOptions,brandColours} from '../shared/brandRefined.ts';
 import {workspaceKey,workspaceKeys} from '../shared/access.ts';
 import {farmBrandPrompts} from '../shared/brandFarmContext.ts';
 
@@ -28,7 +28,7 @@ test('farm philosophy and story change visual rankings, explanations and refinem
 });
 
 test('refined branding uses the exact approved inventory and three profile-grounded directions',()=>{
- assert.equal(brandPalettes.length,6);assert.equal(brandLogoFonts.length,6);assert.deepEqual(brandMarks,['Leaf','Sprout','Plant','Seed','Sun','Flower']);assert.deepEqual(brandPatterns,['Leaf line','Dots','Lines','Plain']);
+ assert.equal(brandPalettes.length,6);assert.equal(brandLogoFonts.length,9);assert.deepEqual(brandMarks,['Leaf','Sprout','Plant','Seed','Sun','Flower']);assert.deepEqual(brandPatterns,['Leaf line','Dots','Lines','Plain']);
  const looks=makeBrandLooks(sampleProfile);assert.equal(looks.length,3);assert.ok(looks.every(look=>validBrandSelection(look.selection)&&look.reason.includes(sampleProfile.products)));
  assert.notEqual(looks[0].selection.palette,looks[1].selection.palette);
  const unknownFacts=makeBrandLooks({...sampleProfile,products:'Honey',story:'Our bees live in an orchard.'});assert.ok(unknownFacts.every(look=>!look.reason.includes('2018')&&!look.reason.includes('kangkong')));
@@ -54,4 +54,36 @@ test('refined draft resumes tabs, input and selections, while rejecting stale or
 });
 test('refined work transfers with its workspace and remains isolated across accounts',()=>{
  assert.ok((workspaceKeys as readonly string[]).includes(refinedBrandKey));assert.notEqual(workspaceKey(refinedBrandKey,'demo-farmer'),workspaceKey(refinedBrandKey,null));
+});
+
+test('signature colour from farm photos is lifted, mixed to a light, and old selections are unchanged',()=>{
+ const sat=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;return mx===mn?0:(mx-mn)/(1-Math.abs(2*l-1));};
+ const work=newRefinedBrandWork(sampleProfile);work.selection={...work.selection,signature:'#7a7a7a'};
+ const kit=makeRefinedBrand(work,sampleProfile);assert.ok(sat(kit.concept.colors[0])>=0.45);assert.ok(kit.concept.colors[1]!=='#ffffff'&&kit.concept.colors[1]!=='#000000');
+ assert.equal(kit.refined.selection.signature,'#7a7a7a');assert.equal(brandColours(work.selection).main,kit.concept.colors[0]);
+ assert.ok(contrastRatio(kit.concept.colors[1],'#fbf6ea')<1.3);
+ const old=newRefinedBrandWork(sampleProfile);const oldKit=makeRefinedBrand(old,sampleProfile);
+ assert.equal(oldKit.concept.colors[0],brandPalettes[old.selection.palette].main);assert.ok(!('signature' in oldKit.refined.selection));assert.ok(!('farmPalette' in oldKit.refined));
+ assert.deepEqual(restoreRefinedBrandWork(JSON.parse(JSON.stringify(old)),sampleProfile)!.selection,old.selection);
+ assert.equal(validBrandSelection({...old.selection,signature:'red'}),false);assert.equal(validBrandSelection({...old.selection,signature:'#3f5a3c'}),true);
+});
+test('logo fonts include three clean faces, ranked by positioning',()=>{
+ assert.deepEqual(brandLogoFonts.slice(6),['Bricolage Grotesque','Bree Serif','Lora']);
+ const sel={palette:0,font:8,mark:0,pattern:0};assert.equal(validBrandSelection(sel),true);assert.equal(validBrandSelection({...sel,font:9}),false);
+ const minimal={...sampleProfile,designStyle:'Minimal'} as typeof sampleProfile;
+ assert.ok(rankedBrandOptions(minimal,'Type')[0]>=6);assert.ok(rankedBrandOptions(sampleProfile,'Type','clean and modern')[0]>=6);
+ assert.ok(rankedBrandOptions(sampleProfile,'Type','warm and handmade')[0]<6);assert.equal(rankedBrandOptions(sampleProfile,'Type').length,9);
+});
+test('brandSignatureOptions lifts, de-duplicates and caps at five; farmPalette is validated on restore',()=>{
+ const pal=[{hex:'#7a7a7a',share:.3},{hex:'#7b7b7b',share:.2},{hex:'#3a6b2a',share:.2},{hex:'#8a3b12',share:.1},{hex:'#24456b',share:.1},{hex:'#e9b949',share:.05},{hex:'#6a2a6a',share:.05}];
+ const opts=brandSignatureOptions(pal);assert.ok(opts.length>=2&&opts.length<=5);assert.equal(new Set(opts).size,opts.length);assert.ok(opts.every(h=>/^#[0-9a-f]{6}$/.test(h)));
+ assert.deepEqual(brandSignatureOptions([]),[]);
+ const work=newRefinedBrandWork(sampleProfile);
+ assert.deepEqual(restoreRefinedBrandWork({...work,farmPalette:pal.slice(0,2)},sampleProfile)!.farmPalette,pal.slice(0,2));
+ for(const bad of [[{hex:'red',share:.5}],[{hex:'#aabbcc',share:2}],'x',Array.from({length:9},()=>({hex:'#aabbcc',share:.1}))])assert.equal(restoreRefinedBrandWork({...work,farmPalette:bad},sampleProfile)!.farmPalette,undefined);
+});
+test('makeRefinedBrand stores farmPalette on the kit when the signature is picked',()=>{
+ const pal=[{hex:'#3a6b2a',share:.6}];const work={...newRefinedBrandWork(sampleProfile),farmPalette:pal};work.selection={...work.selection,signature:'#3a6b2a'};
+ assert.deepEqual(makeRefinedBrand(work,sampleProfile).refined.farmPalette,pal);
+ const plain=makeRefinedBrand({...work,selection:{...work.selection,signature:undefined}},sampleProfile);assert.ok(!('farmPalette' in plain.refined));
 });

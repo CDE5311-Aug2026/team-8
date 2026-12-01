@@ -1,4 +1,6 @@
 import {farmBrandRanking,farmBrandAnchor} from './brandFarmContext.ts';
+import {liftSaturation,type Swatch} from './packColour.ts';
+import {PACK_CREAM} from './packaging.ts';
 import {signature,validProfile,type BrandKit,type FarmerProfile} from './branding.ts';
 
 export const refinedBrandKey='farmily-brand-refined-work';
@@ -11,22 +13,39 @@ export const brandPalettes=[
  {id:'purple',name:'#5E4258',main:'#5e4258',light:'#ede2ea'},
  {id:'neutral',name:'#3D3A36',main:'#3d3a36',light:'#eae6df'},
 ] as const;
-export const brandLogoFonts=['Courgette','Grand Hotel','Yellowtail','Kaushan Script','Oleo Script','DM Serif Display'] as const;
+export const brandLogoFonts=['Courgette','Grand Hotel','Yellowtail','Kaushan Script','Oleo Script','DM Serif Display','Bricolage Grotesque','Bree Serif','Lora'] as const;
+export const cleanLogoFontStart=6;
 export const brandMarks=['Leaf','Sprout','Plant','Seed','Sun','Flower'] as const;
 export const brandPatterns=['Leaf line','Dots','Lines','Plain'] as const;
 export const brandTabs=['Colour','Type','Logo','Pattern'] as const;
 export type BrandTab=typeof brandTabs[number];
-export type BrandSelection={palette:number;font:number;mark:number;pattern:number};
+export type BrandSelection={palette:number;font:number;mark:number;pattern:number;signature?:string};
 export type BrandLook={name:string;selection:BrandSelection;reason:string};
-export type RefinedBrandWork={version:1;sourceSignature:string;stage:'looks'|'tune'|'kit';tab:BrandTab;looks:BrandLook[];selected:number;selection:BrandSelection;directionRequest:string;requests:Record<BrandTab,string>};
-export type RefinedBrandKit=BrandKit&{headingFont:string;bodyFont:'Figtree';preferences:string;refined:{version:1;selection:BrandSelection;contrast:Record<string,string>}};
-export function validBrandSelection(value:unknown):value is BrandSelection{if(!value||typeof value!=='object')return false;const s=value as BrandSelection;return ([['palette',6],['font',6],['mark',6],['pattern',4]] as const).every(([key,max])=>Number.isInteger(s[key])&&s[key]>=0&&s[key]<max);}
+export type RefinedBrandWork={version:1;sourceSignature:string;stage:'looks'|'tune'|'kit';tab:BrandTab;looks:BrandLook[];selected:number;selection:BrandSelection;directionRequest:string;requests:Record<BrandTab,string>;farmPalette?:Swatch[]};
+export type RefinedBrandKit=BrandKit&{headingFont:string;bodyFont:'Figtree';preferences:string;refined:{version:1;selection:BrandSelection;contrast:Record<string,string>;farmPalette?:Swatch[]}};
+export function validBrandSelection(value:unknown):value is BrandSelection{if(!value||typeof value!=='object')return false;const s=value as BrandSelection;if(s.signature!==undefined&&(typeof s.signature!=='string'||!/^#[0-9a-f]{6}$/i.test(s.signature)))return false;return ([['palette',brandPalettes.length],['font',brandLogoFonts.length],['mark',6],['pattern',4]] as const).every(([key,max])=>Number.isInteger(s[key])&&s[key]>=0&&s[key]<max);}
+const mixHex=(a:string,b:string,t:number)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+export function brandColours(selection:BrandSelection):{name:string;main:string;light:string}{
+ if(selection.signature){const main=liftSaturation(selection.signature);return {name:'Your colour',main,light:mixHex(main,PACK_CREAM,.85)};}
+ const p=brandPalettes[selection.palette];return {name:p.name,main:p.main,light:p.light};
+}
+const hueOf=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return {r,g,b};};
+export function brandSignatureOptions(farmPalette:Swatch[]):string[]{
+ const out:string[]=[];
+ for(const swatch of [...farmPalette].sort((a,b)=>b.share-a.share)){
+  const hex=liftSaturation(swatch.hex),c=hueOf(hex);
+  if(out.some(other=>{const o=hueOf(other);return (o.r-c.r)**2+(o.g-c.g)**2+(o.b-c.b)**2<40**2;}))continue;
+  out.push(hex);if(out.length===5)break;
+ }
+ return out;
+}
+export function validFarmPalette(value:unknown):value is Swatch[]{return Array.isArray(value)&&value.length<=8&&value.every(w=>!!w&&typeof w==='object'&&typeof (w as Swatch).hex==='string'&&/^#[0-9a-f]{6}$/i.test((w as Swatch).hex)&&typeof (w as Swatch).share==='number'&&(w as Swatch).share>=0&&(w as Swatch).share<=1);}
 export function isRefinedBrand(brand:BrandKit|null|undefined):brand is RefinedBrandKit{const candidate=brand as RefinedBrandKit|undefined;return candidate?.refined?.version===1&&validBrandSelection(candidate.refined.selection);}
 export function contrastRatio(a:string,b:string){function luminance(hex:string){const channels=[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;}const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 export function readableBrandInk(background:string,preferred:string){if(contrastRatio(background,preferred)>=4.5)return preferred;return contrastRatio(background,'#1a1a18')>=contrastRatio(background,'#ffffff')?'#1a1a18':'#ffffff';}
 const optionReasons:Record<BrandTab,string[]>={
  Colour:['Moss pairs leafy green with pale cream to give the story a botanical setting.','Wheat uses golden brown and warm cream for a harvest-inspired label.','Clay brings soil-brown warmth to the farm name and packaging.','Harbour uses blue-grey and cool cream for a quieter farm identity.','The plum palette adds a floral accent with a soft pink background.','Charcoal and warm grey let the farm name and product take the lead.'],
- Type:['Courgette gives the farm name the personal feel of a handwritten note.','Grand Hotel makes the farm name feel like a welcoming market sign.','Yellowtail adds flowing, informal lettering to the farm name.','Kaushan Script adds brush-like strokes for a handmade feel.','Oleo Script gives the farm name rounded, bold lettering that stands out on a label.','DM Serif Display gives the farm name a clear, classic presence on small labels.'],
+ Type:['Courgette gives the farm name the personal feel of a handwritten note.','Grand Hotel makes the farm name feel like a welcoming market sign.','Yellowtail adds flowing, informal lettering to the farm name.','Kaushan Script adds brush-like strokes for a handmade feel.','Oleo Script gives the farm name rounded, bold lettering that stands out on a label.','DM Serif Display gives the farm name a clear, classic presence on small labels.','Bricolage Grotesque keeps the farm name clean and modern, easy to read at any size.','Bree Serif gives the farm name a friendly, sturdy look with a little warmth.','Lora gives the farm name a calm, bookish serif that reads well on small labels.'],
  Logo:['A single leaf offers a simple botanical symbol for the farm.','A sprout brings the idea of a new growing season into the farm mark.','The plant mark gives the identity a fuller botanical shape.','The seed mark suggests beginnings and care carried forward.','The sun mark adds a bright, open shape to the farm identity.','The flower mark adds a blossom motif to the farm identity.'],
  Pattern:['Leaf lines carry a botanical detail around the edges of the product label.','Small dots add a gentle rhythm without crowding the product name.','Fine lines give the label an orderly structure around the farm name.','A plain background gives the farm story and product information more space.'],
 };
@@ -45,7 +64,7 @@ export function rankedBrandOptions(profile:FarmerProfile,tab:BrandTab,request=''
  const q=request.toLowerCase();let order=farmBrandRanking(profile,tab,request);
  const prefer=(index:number)=>{order=[index,...order.filter(value=>value!==index)];};
  if(tab==='Colour'){if(/honey|sun|gold|warm|market/.test(q))order=[1,2,0,3,4,5];if(/even warmer|soil|earth|clay/.test(q))prefer(2);if(/blue|sea|harbour|cool/.test(q))prefer(3);if(/purple|pink/.test(q))prefer(4);if(/contrast|black|neutral/.test(q))prefer(5);if(/green|moss|back to green/.test(q))prefer(0);}
- if(tab==='Type'){if(/classic|serif|read/.test(q))prefer(5);if(/playful|grand/.test(q))prefer(1);if(/yellowtail/.test(q))prefer(2);if(/kaushan/.test(q))prefer(3);if(/oleo|bold/.test(q))prefer(4);if(/hand.drawn|hand.painted|courgette/.test(q))prefer(0);}
+ if(tab==='Type'){const clean=[6,7,8],style=(profile as FarmerProfile&{designStyle?:string}).designStyle;if(style==='Minimal'||/clean|modern|simple/.test(q))order=[...clean,...order.filter(v=>!clean.includes(v))];else if(/hand|warm|family|craft/.test(q))order=[...order.filter(v=>v<6),...order.filter(v=>v>=6)];if(/classic|serif|read/.test(q))prefer(5);if(/playful|grand/.test(q))prefer(1);if(/yellowtail/.test(q))prefer(2);if(/kaushan/.test(q))prefer(3);if(/oleo|bold/.test(q))prefer(4);if(/hand.drawn|hand.painted|courgette/.test(q))prefer(0);}
  if(tab==='Logo'){if(/start|sprout/.test(q))prefer(1);if(/plant|herb/.test(q))prefer(2);if(/seed/.test(q))prefer(3);if(/sun|brighter/.test(q))prefer(4);if(/flower|honey/.test(q))prefer(5);if(/leaf|simple|greens|kangkong|bayam/.test(q))prefer(0);}
  if(tab==='Pattern'){if(/dot|simple/.test(q))prefer(1);if(/line|bold/.test(q))prefer(2);if(/no pattern|plain|none/.test(q))prefer(3);if(/hand.drawn|leaf/.test(q))prefer(0);}
  return order;
@@ -55,9 +74,9 @@ export function makeBrandLooks(profile:FarmerProfile,request=''):BrandLook[]{
  return [0,1,2].map(index=>{const selection={palette:colours[index],font:fonts[index],mark:marks[index],pattern:patterns[index]};return {name:lookNames[index],selection,reason:brandLookReason(profile,selection,index,request)};});
 }
 export function newRefinedBrandWork(profile:FarmerProfile,brand:BrandKit|null=null):RefinedBrandWork{const looks=makeBrandLooks(profile);return {version:1,sourceSignature:signature(profile),stage:isRefinedBrand(brand)?'kit':'looks',tab:'Colour',looks,selected:0,selection:isRefinedBrand(brand)?{...brand.refined.selection}:looks[0].selection,directionRequest:'',requests:{Colour:'',Type:'',Logo:'',Pattern:''}};}
-export function restoreRefinedBrandWork(value:unknown,profile:FarmerProfile):RefinedBrandWork|null{try{const work=value as RefinedBrandWork;if(!work||work.version!==1||work.sourceSignature!==signature(profile)||!['looks','tune','kit'].includes(work.stage)||!brandTabs.includes(work.tab)||!validBrandSelection(work.selection)||!Number.isInteger(work.selected)||work.selected<0||work.selected>2||!Array.isArray(work.looks)||work.looks.length!==3||work.looks.some(look=>!look||!validBrandSelection(look.selection)||typeof look.name!=='string'||look.name.length>120||typeof look.reason!=='string'||look.reason.length>2000)||typeof work.directionRequest!=='string'||work.directionRequest.length>2500||!work.requests||brandTabs.some(tab=>typeof work.requests[tab]!=='string'||work.requests[tab].length>2500))return null;return {...work,looks:work.looks.map((look,index)=>({...look,name:lookNames[index],reason:brandLookReason(profile,look.selection,index,work.directionRequest)}))};}catch{return null;}}
+export function restoreRefinedBrandWork(value:unknown,profile:FarmerProfile):RefinedBrandWork|null{try{const work=value as RefinedBrandWork;if(!work||work.version!==1||work.sourceSignature!==signature(profile)||!['looks','tune','kit'].includes(work.stage)||!brandTabs.includes(work.tab)||!validBrandSelection(work.selection)||!Number.isInteger(work.selected)||work.selected<0||work.selected>2||!Array.isArray(work.looks)||work.looks.length!==3||work.looks.some(look=>!look||!validBrandSelection(look.selection)||typeof look.name!=='string'||look.name.length>120||typeof look.reason!=='string'||look.reason.length>2000)||typeof work.directionRequest!=='string'||work.directionRequest.length>2500||!work.requests||brandTabs.some(tab=>typeof work.requests[tab]!=='string'||work.requests[tab].length>2500))return null;const {farmPalette,...rest}=work;return {...rest,...(validFarmPalette(farmPalette)?{farmPalette}:{}),looks:work.looks.map((look,index)=>({...look,name:lookNames[index],reason:brandLookReason(profile,look.selection,index,work.directionRequest)}))};}catch{return null;}}
 export function makeRefinedBrand(work:RefinedBrandWork,profile:FarmerProfile):RefinedBrandKit{
- validProfile(profile);if(!validBrandSelection(work.selection))throw new Error('Choose an approved brand option.');const s=work.selection,p=brandPalettes[s.palette];
+ validProfile(profile);if(!validBrandSelection(work.selection))throw new Error('Choose an approved brand option.');const s=work.selection,p=brandColours(s);
  const contrast={main:readableBrandInk(p.main,p.light),light:readableBrandInk(p.light,p.main),white:readableBrandInk('#ffffff',p.main)};
- return {origin:'sample',image:null,imageSource:'none',profileSignature:signature(profile),concept:{id:'refined-'+[s.palette,s.font,s.mark,s.pattern].join('-'),name:work.looks[work.selected].name,tagline:profile.farmName,rationale:work.looks[work.selected].reason,colors:[p.main,p.light,'#1a1a18'],typography:s.font===5?'serif':'sans',packaging:`${brandMarks[s.mark]} mark · ${brandPatterns[s.pattern]} pattern`,imagePrompt:'Local brand board using approved colours, logo font, mark and pattern. No generated artwork.'},headingFont:brandLogoFonts[s.font],bodyFont:'Figtree',preferences:[work.directionRequest,...Object.values(work.requests)].filter(Boolean).join('\n'),refined:{version:1,selection:{...s},contrast}};
+ return {origin:'sample',image:null,imageSource:'none',profileSignature:signature(profile),concept:{id:'refined-'+[s.palette,s.font,s.mark,s.pattern].join('-'),name:work.looks[work.selected].name,tagline:profile.farmName,rationale:work.looks[work.selected].reason,colors:[p.main,p.light,'#1a1a18'],typography:[5,7,8].includes(s.font)?'serif':'sans',packaging:`${brandMarks[s.mark]} mark · ${brandPatterns[s.pattern]} pattern`,imagePrompt:'Local brand board using approved colours, logo font, mark and pattern. No generated artwork.'},headingFont:brandLogoFonts[s.font],bodyFont:'Figtree',preferences:[work.directionRequest,...Object.values(work.requests)].filter(Boolean).join('\n'),refined:{version:1,selection:s.signature?{...s}:{palette:s.palette,font:s.font,mark:s.mark,pattern:s.pattern},contrast,...(s.signature&&work.farmPalette&&validFarmPalette(work.farmPalette)?{farmPalette:work.farmPalette}:{})}};
 }
