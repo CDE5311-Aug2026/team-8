@@ -8,12 +8,16 @@ export type PackForm='cradle'|'bag'|'tray'|'box';
 export type PackLayoutV3='full'|'stamp'|'split'|'type';
 export type PackFonts={name:string;nameWeight:number;body:string;line?:string;lineStyle?:'italic'};
 export type SurfaceValues={farmName:string;logoFont:string;markSvg:string;name:string;quantity:string;line:string|null;lineBy:string|null;
- fixed:{quantity:string;ingredients:string;allergens:string;origin:string};colours:{main:string;accent:string;light:string};fonts:PackFonts};
+ fixed:{quantity:string;ingredients:string;allergens:string;origin:string};colours:{main:string;accent:string};fonts:PackFonts};
+// markSvg is inserted as raw markup: it must come from the app's own mark library, never from user input.
 export type Measure=(text:string,font:string,size:number,weight:number)=>number;
 
 export const NAME_MIN={band:40,sticker:32} as const;
-// Rough advance width per character in em; heavy display weights run wider.
-export const measureText:Measure=(text,_font,size,weight)=>text.length*size*(weight>=700?.6:weight>=600?.55:.5);
+// Rough advance width per character in em at regular weight, for the body fonts the themes use (others get 0.5).
+// Tuned so Figma's own wraps are reproduced (e.g. the Instrument Sans band line at 21px in 363px) while staying on the wide side.
+const CHAR_EM:Record<string,number>={'Instrument Sans':.45,'Instrument Serif':.4,'Work Sans':.5,'Archivo':.48};
+// Semibold runs about 17% wider; heavy display weights at least 0.6.
+export const measureText:Measure=(text,font,size,weight)=>{const em=CHAR_EM[font]??.5;return text.length*size*(weight>=700?Math.max(.6,em*1.3):weight>=600?em*1.17:em);};
 
 // Boxes measured from the SVGs. Band front segment is 427–853 (name box 426 − 2×32); sticker boxes are 400 − 2×32.
 // `centre` = the x the front is centred on (null for the left-aligned type layout); `column` = label value column width.
@@ -26,7 +30,8 @@ export const TEMPLATE_BOXES:Record<string,Box>={
  'surface/full/sticker':STICKER,'surface/stamp/sticker':STICKER,'surface/split/sticker':STICKER,
  'surface/type/sticker':{kind:'sticker',name:336,line:0,column:152,centre:null,lineCentre:null,mark:{x:32,y:33,size:18},logoGap:6},
 };
-const BAND_FRONT={x:427,y:0,w:426,h:180};
+// Inset 2px inside the 427/853 dividers (1px still bleeds through antialiasing when scaled) so the divider rules do not show at the ends of a band on a form.
+const BAND_FRONT={x:429,y:0,w:422,h:180};
 
 // ---- Colour ---------------------------------------------------------------
 const hex2=(n:number)=>Math.round(Math.min(255,Math.max(0,n))).toString(16).padStart(2,'0');
@@ -37,12 +42,13 @@ function fromHsl(h:number,s:number,l:number){const c=(1-Math.abs(2*l-1))*s,x=c*(
  const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+[r,g,b].map(v=>hex2((v+m)*255)).join('');}
 const mix=(a:string,b:string,t:number)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>hex2(v+(y[i]-v)*t)).join('');};
 function darkenUntil(hex:string,ok:(c:string)=>boolean){if(ok(hex))return hex;const {h,s,l}=toHsl(hex);for(let L=l;L>0;L-=.01){const c=fromHsl(h,s,L);if(ok(c))return c;}return fromHsl(h,s,0);}
-// main carries cream text; accent is text on cream; light is a tint main text sits on.
-export function packColours(c:{main:string;accent:string;light:string}){
+// main carries cream text; accent is text on cream; light is main mixed toward cream until main text reads on it.
+export function packColours(c:{main:string;accent:string}){
  const main=darkenUntil(c.main.toLowerCase(),x=>contrastRatio(PACK_CREAM,x)>=4.5);
  const accent=darkenUntil(c.accent.toLowerCase(),x=>contrastRatio(x,PACK_CREAM)>=4.5);
- let light=c.light.toLowerCase();
- for(let t=.05;contrastRatio(main,light)<4.5&&t<=1;t+=.05)light=mix(c.light.toLowerCase(),PACK_CREAM,t);
+ // Integer steps so the last step is exactly cream, which passes because main was darkened against cream.
+ let light=main;
+ for(let i=1;i<=20&&contrastRatio(main,light)<4.5;i++)light=i===20?PACK_CREAM:mix(main,PACK_CREAM,i/20);
  return {main,accent,light};
 }
 
@@ -52,6 +58,14 @@ const num=(attrs:string,name:string)=>Number(attr(attrs,name)??0);
 function setAttr(attrs:string,name:string,value:string){const re=new RegExp(`\\s${name}="[^"]*"`);const pair=` ${name}="${escapeXml(value)}"`;return re.test(attrs)?attrs.replace(re,pair):attrs+pair;}
 const removeAttr=(attrs:string,name:string)=>attrs.replace(new RegExp(`\\s${name}="[^"]*"`),'');
 const r1=(n:number)=>String(Math.round(n*1000)/1000);
+// Several filled surfaces and forms share one page, so every id (and each url(#…)/href="#…" pointing at it) gets a per-call suffix.
+let idCount=0;
+export function uniqueIds(svg:string){
+ const suffix=`__${(++idCount).toString(36)}`,ids=new Set([...svg.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]));
+ return svg.replace(/(\sid=")([^"]+)"/g,(_m,pre:string,id:string)=>`${pre}${id}${suffix}"`)
+  .replace(/url\(#([^)]+)\)/g,(m,id:string)=>ids.has(id)?`url(#${id}${suffix})`:m)
+  .replace(/(\s(?:xlink:)?href="#)([^"]+)"/g,(m,pre:string,id:string)=>ids.has(id)?`${pre}${id}${suffix}"`:m);
+}
 function wrap(text:string,width:number,fits:(line:string)=>boolean){
  const lines:string[]=[];let cur='';
  for(const word of text.trim().split(/\s+/).filter(Boolean)){const next=cur?`${cur} ${word}`:word;if(!cur||fits(next))cur=next;else{lines.push(cur);cur=word;}}
@@ -123,7 +137,7 @@ export function fillSurface(svg:string,v:SurfaceValues,measure:Measure=measureTe
   const k=box.mark.size/22,mx=at?at.x:box.mark.x;
   return `<g id="brand/mark"${removeAttr(attrs,'clip-path')}><g transform="translate(${r1(mx)} ${r1(box.mark.y)}) scale(${r1(k)})" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${v.markSvg}</g></g>`;
  });
- return {svg:out,nameTruncated,missing};
+ return {svg:uniqueIds(out),nameTruncated,missing};
 }
 
 // ---- Forms ----------------------------------------------------------------
@@ -155,10 +169,13 @@ export function composeForm(formSvg:string,form:PackForm,surfaceSvg:string,photo
  out=out.replace(/<path id="slot\/surface"([^>]*)\/>/,(_m,a:string)=>{
   // The band's front segment, fitted inside the curved path's box; the rest of the clip shows the band colour.
   const d=attr(a,'d')??'',b=pathBox(d),f=BAND_FRONT,k=Math.min(b.w/f.w,b.h/f.h);
-  const w=f.w*k,h=f.h*k,clip=`surface-clip-${form}`;
-  return `<defs><clipPath id="${clip}"><path d="${d}"/></clipPath></defs><g id="slot/surface" clip-path="url(#${clip})"><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="${background}"/>`
-   +`<svg x="${r1(b.x+(b.w-w)/2)}" y="${r1(b.y+(b.h-h)/2)}" width="${r1(w)}" height="${r1(h)}" viewBox="${f.x} ${f.y} ${f.w} ${f.h}">${inner}</svg></g>`;
+  const w=f.w*k,h=f.h*k,top=b.y+(b.h-h)/2,clip=`surface-clip-${form}`;
+  // Full-width rules (the stamp layout's double lines) continue across the band ends.
+  const rules=[...surfaceSvg.matchAll(/<rect id="art\/rule-[^"]*"([^>]*)\/>/g)].map(m=>m[1]).filter(a=>num(a,'width')>=1000&&num(a,'height')<=2)
+   .map(a=>`<rect x="${r1(b.x)}" y="${r1(top+num(a,'y')*k)}" width="${r1(b.w)}" height="${r1(num(a,'height')*k)}" fill="${attr(a,'fill')}"/>`).join('');
+  return `<defs><clipPath id="${clip}"><path d="${d}"/></clipPath></defs><g id="slot/surface" clip-path="url(#${clip})"><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="${background}"/>${rules}`
+   +`<svg x="${r1(b.x+(b.w-w)/2)}" y="${r1(top)}" width="${r1(w)}" height="${r1(h)}" viewBox="${f.x} ${f.y} ${f.w} ${f.h}">${inner}</svg></g>`;
  });
- return out.replace(/<rect id="slot\/photo(?:-\d+)?"([^>]*)\/>/g,(_m,a:string)=>photo===null?'':
-  `<image href="${escapeXml(photo)}" x="${num(a,'x')}" y="${num(a,'y')}" width="${num(a,'width')}" height="${num(a,'height')}" preserveAspectRatio="xMidYMid meet"/>`);
+ return uniqueIds(out.replace(/<rect id="slot\/photo(?:-\d+)?"([^>]*)\/>/g,(_m,a:string)=>photo===null?'':
+  `<image href="${escapeXml(photo)}" x="${num(a,'x')}" y="${num(a,'y')}" width="${num(a,'width')}" height="${num(a,'height')}" preserveAspectRatio="xMidYMid meet"/>`));
 }
