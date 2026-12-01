@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontSetLabel,fontFacesUsed,LAYOUT_LABEL,SUN_MARK,DEMO_LOGO_FONT} from '../src/packStepV3.ts';
+import {formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontSetLabel,fontFacesUsed,LAYOUT_LABEL,SUN_MARK,DEMO_LOGO_FONT,withoutPackagingSentence,fontSetParts} from '../src/packStepV3.ts';
 import {pomegranateDemoProfile} from '../shared/branding.ts';
 import {showcaseProductInfo} from '../shared/showcaseProduct.ts';
 
@@ -53,4 +53,15 @@ test('switch labels: four layouts and readable font sets',()=>{
 test('font faces used by an SVG are listed once each, with weight and style',()=>{
  const svg='<text font-family="Fraunces" font-weight="900">a</text><text font-family="Instrument Sans" font-size="14">b</text><text font-weight="600" font-family="Instrument Sans">c</text><text font-family="Instrument Serif" font-style="italic">d</text><text font-family="Instrument Sans">e</text>';
  assert.deepEqual(fontFacesUsed(svg),[{family:'Fraunces',weight:900,style:'normal'},{family:'Instrument Sans',weight:400,style:'normal'},{family:'Instrument Sans',weight:600,style:'normal'},{family:'Instrument Serif',weight:400,style:'italic'}]);
+});
+test('the old box sentence is dropped from the showcase description and nothing is added',()=>{
+ assert.equal(withoutPackagingSentence(showcaseProductInfo.description),'A whole pomegranate with ruby-red seeds and a bright, sweet-tart flavour.');
+ assert.equal(withoutPackagingSentence('Sweet and juicy.'),'Sweet and juicy.');
+});
+test('font set parts write each family in itself: the name font at its weight, the line font in italic',()=>{
+ const [a,b,c]=demoOptions().map(o=>fontSetParts(o.fonts));
+ assert.deepEqual(a,[{text:'Fraunces',family:'Fraunces',weight:900,italic:false},{text:' and '},{text:'Instrument Sans',family:'Instrument Sans',weight:400,italic:false}]);
+ assert.equal(b.map(p=>p.text).join(''),'Young Serif, Work Sans and Instrument Serif');
+ assert.equal(b[4].italic,true);
+ assert.deepEqual(c,[{text:'Archivo',family:'Archivo',weight:900,italic:false}]);
 });

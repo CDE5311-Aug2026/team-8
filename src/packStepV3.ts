@@ -66,3 +66,15 @@ export function fontFacesUsed(svg:string){
  }
  return [...seen.values()];
 }
+
+// The showcase sample's description ends with a sentence about the old pre-made box; once the farmer has made
+// a design here that sentence would contradict it, so it is dropped (nothing is written in its place).
+export const withoutPackagingSentence=(text:string)=>text.replace(/\s*Presented in a cream-and-green kraft box\.\s*/g,' ').trim();
+
+// The font set's label as parts, each family name written in that family (the name font at its weight),
+// so the farmer sees the fonts they pick. Separators carry no family.
+export function fontSetParts(f:PackFonts):{text:string;family?:string;weight?:number;italic?:boolean}[]{
+ const fams=[{family:f.name,weight:f.nameWeight,italic:false},{family:f.body,weight:400,italic:false},...(f.line?[{family:f.line,weight:400,italic:f.lineStyle==='italic'}]:[])]
+  .filter((x,i,all)=>all.findIndex(y=>y.family===x.family)===i);
+ return fams.flatMap((x,i)=>[...(i===0?[]:[{text:i===fams.length-1?' and ':', '}]),{text:x.family,family:x.family,weight:x.weight,italic:x.italic}]);
+}

@@ -6,7 +6,7 @@ import {pomegranateDemoProfile} from '../shared/branding';
 import {surfaceFor} from '../shared/packOptions';
 import {composeForm,fillSurface,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
 import {FORM_TEMPLATES,SURFACE_TEMPLATES} from '../shared/templates/index';
-import {demoOptions,fontSetLabel,formChoices,formReason,LAYOUT_LABEL,opaquePixels,surfaceValues} from './packStepV3';
+import {demoOptions,fontSetLabel,fontSetParts,formChoices,formReason,LAYOUT_LABEL,opaquePixels,surfaceValues} from './packStepV3';
 import {readPixels} from './photoPixels';
 import './packFonts';
 import './packaging-v3.css';
@@ -17,10 +17,16 @@ const LAYOUTS=Object.keys(LAYOUT_LABEL) as PackLayoutV3[];
 const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 // Markup comes from the app's own templates; every farm value in it is escaped by fillSurface.
 const Svg=({svg,className}:{svg:string;className:string})=><div className={className} aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>;
+// Option mockups fill the card's width and crop the empty backdrop above and below the form.
+const cropped=(svg:string)=>svg.replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^<svg\b/,'<svg preserveAspectRatio="xMidYMid slice"');
 
-export default function PackagingStepV3({product,onDesign}:{product:Product;onDesign:(svg:string)=>void}){
+export type ChosenDesign={form:PackForm;kind:'band'|'sticker';surface:string;photo:string};
+// The chosen form with the photo embedded, composed once when the farmer confirms the design.
+export const composeChosen=(d:ChosenDesign)=>composeForm(FORM_TEMPLATES[d.form],d.form,d.surface,d.photo);
+
+export default function PackagingStepV3({product,onDesign}:{product:Product;onDesign:(design:ChosenDesign)=>void}){
  const profile=pomegranateDemoProfile;
- const options=useMemo(()=>demoOptions(profile),[profile]);
+ const [options]=useState(()=>demoOptions(profile));
  const choices=useMemo(()=>formChoices(product),[product.name,product.category,product.quantity]);
  const reason=formReason(product);
  const [main,setMain]=useState<string|null>(null);
@@ -40,9 +46,9 @@ export default function PackagingStepV3({product,onDesign}:{product:Product;onDe
  const kind=surfaceFor(form);
  const fill=(l:PackLayoutV3,fontsIndex:number)=>main?fillSurface(SURFACE_TEMPLATES[l][kind],surfaceValues({profile,product,main,fonts:options[fontsIndex].fonts})).svg:'';
  const surface=useMemo(()=>fill(layout,fontSet),[main,kind,layout,fontSet,product]);
- const cards=useMemo(()=>options.map((o,i)=>main?composeForm(FORM_TEMPLATES[form],form,i===pick?surface:fill(o.layout,i),CUTOUT):''),[main,form,pick,surface]);
- // The chosen design, with the photo embedded, for the screens after this one.
- useEffect(()=>{if(surface&&photoData)onDesign(composeForm(FORM_TEMPLATES[form],form,surface,photoData));},[surface,form,photoData]);
+ const cards=useMemo(()=>options.map((o,i)=>main?cropped(composeForm(FORM_TEMPLATES[form],form,i===pick?surface:fill(o.layout,i),CUTOUT)):''),[options,main,form,pick,surface]);
+ // The current choice, handed up for the screens after this one (composed only on "Use this design").
+ useEffect(()=>{if(surface&&photoData)onDesign({form,kind,surface,photo:photoData});},[surface,form,kind,photoData,onDesign]);
  const choose=(i:number)=>{setPick(i);setLayout(options[i].layout);setFontSet(i);};
  const source=options[0].why;
 
@@ -80,7 +86,7 @@ export default function PackagingStepV3({product,onDesign}:{product:Product;onDe
 
   <section className="pv3-section" aria-labelledby="pv3-fonts"><h2 id="pv3-fonts">Fonts</h2>
    <div className="pv3-chips pv3-chips-stack" role="radiogroup" aria-labelledby="pv3-fonts">
-    {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={fontSet===i} onClick={()=>setFontSet(i)}>{fontSetLabel(o.fonts)}</button>)}
+    {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={fontSet===i} onClick={()=>setFontSet(i)} aria-label={fontSetLabel(o.fonts)}>{fontSetParts(o.fonts).map((part,k)=><span key={k} style={part.family?{fontFamily:`'${part.family}'`,fontWeight:part.weight,fontStyle:part.italic?'italic':undefined}:undefined}>{part.text}</span>)}</button>)}
    </div>
   </section>
 

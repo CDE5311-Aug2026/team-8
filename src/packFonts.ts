@@ -43,10 +43,10 @@ function closest(want:{family:string;weight:number;style:string}){
 }
 const dataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 
-// An SVG shown as an <img> cannot use the page's fonts, so the faces it uses are embedded in it.
-export async function svgImageWithFonts(svg:string):Promise<string>{
+// An SVG shown as an <img> or opened outside the app cannot use the page's fonts, so the faces it uses are embedded in it.
+export async function svgWithFonts(svg:string):Promise<string>{
  const faces=[...new Set(fontFacesUsed(svg).map(closest).filter((f):f is Face=>!!f))];
  const rules=await Promise.all(faces.map(async f=>`@font-face{font-family:'${f.family}';font-style:${f.style};font-weight:${f.weight};src:url(${await dataUrl(await (await fetch(f.url)).blob())}) format('woff2')}`));
- const withFonts=svg.replace(/(<svg\b[^>]*>)/,`$1<style>${rules.join('')}</style>`);
- return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(withFonts)}`;
+ return svg.replace(/(<svg\b[^>]*>)/,`$1<style>${rules.join('')}</style>`);
 }
+export const svgImageWithFonts=async(svg:string)=>`data:image/svg+xml;charset=utf-8,${encodeURIComponent(await svgWithFonts(svg))}`;

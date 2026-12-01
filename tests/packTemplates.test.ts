@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fillSurface,composeForm,packColours,NAME_MIN,type SurfaceValues} from '../shared/packTemplates.ts';
 import {THEME_STYLE} from '../shared/packOptions.ts';
-import {MISSING} from '../shared/packaging.ts';
+import {MISSING,PACK_CREAM} from '../shared/packaging.ts';
 import {contrastRatio} from '../shared/brandRefined.ts';
 
 const read=(name:string)=>readFileSync(new URL(`../shared/templates/${name}.svg`,import.meta.url),'utf8');
@@ -196,4 +196,19 @@ for(const form of forms)for(const layout of layouts)test(`composeForm puts the $
  assert.ok(!noPhoto.includes('<image'));
  assert.ok(!noPhoto.includes('slot/photo'));
  assert.ok(!hasId(noPhoto,'slot/line')||layout!=='type');
+});
+
+test('spec F: the pack colour is the photo colour darkened to a design target, keeping its hue',()=>{
+ const hsl=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+  if(!d)return {h:0,s:0,l};const s=d/(1-Math.abs(2*l-1));const h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:h*60,s,l};};
+ for(const photo of ['#b0423f','#2f8f4e','#e0b040','#c8c8c8','#5a1018']){
+  const c=packColours({main:photo,accent:photo}),m=hsl(c.main),a=hsl(c.accent),p=hsl(photo);
+  assert.ok(m.l<=.225,`${photo} main ${c.main} L ${m.l}`);
+  assert.ok(a.l<=.365,`${photo} accent ${c.accent} L ${a.l}`);
+  assert.ok(m.s>=.44&&a.s>=.44,`${photo} saturation floor`);
+  if(p.s>=.02){const dh=Math.min(Math.abs(m.h-p.h),360-Math.abs(m.h-p.h));assert.ok(dh<=4,`${photo} hue kept: ${c.main}`);}
+  assert.ok(contrastRatio(PACK_CREAM,c.main)>=4.5&&contrastRatio(c.accent,PACK_CREAM)>=4.5&&contrastRatio(c.main,c.light)>=4.5,photo);
+ }
+ // The live photo colour of the demo pomegranate is far darker on the pack than in the photo.
+ assert.ok(contrastRatio(PACK_CREAM,packColours({main:'#b0423f',accent:'#b0423f'}).main)>=10);
 });
