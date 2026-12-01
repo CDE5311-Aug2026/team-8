@@ -150,3 +150,19 @@ Ziwen：“你作为规则制定者，然后 figma 来生成。”代码不再�
 石榴：1 个、表皮硬、约 10 cm、农民自己在周日市集卖，所以用纸浆托 + 腰带。果子看得见，腰带上就不放照片；照片只用在上架页，同时仍用来取主色。腰带 320 × 45 mm，分三段：农民原话（注明出自 Mei）、品牌 + 商品名 + 份量（正面）、固定信息标签。
 
 这张表是我的推理，没有查过行业资料，Ziwen 可改。
+
+## 包装字体跟农场调性走，并给 3 个推荐方案（2026-12-01，Ziwen：“字体不要用我们 app 用的字体……需要有不同的 options，AI 推荐的”）
+
+- 包装上的商品名、标签字体**不用 Farmily app 自己的字体**（Bricolage Grotesque、Bree Serif、Palanquin、Figtree、Lato、Silom），否则每个农场的包装都长得像 app。
+- logo 仍是农场品牌那一步定的字体（Mei：Oleo Script），所有方案共用，保证同一家农场看起来是一家。
+- 每个主题对应一套字体：
+
+| 主题 | 商品名 | 标签与原话 | 画面 |
+|---|---|---|---|
+| Orchard warmth | Fraunces Black | Instrument Sans | 商品主色满版，固定信息放奶油色标签 |
+| Made with care | Young Serif | Work Sans；原话用 Instrument Serif Italic | 奶油底，主色字，上下双线像盖章标签 |
+| Fresh from the farm | Archivo Black | Archivo | 左边主色块，右边商品浅色放固定信息 |
+
+  其余主题之后补，同样不用 app 字体。
+- **3 个方案** = 农场资料里得分最高的 3 个主题，按分数排序，第一个标“推荐”。每个方案都写明来自农民哪句话。同分时，和“种什么”匹配的主题优先，再按资料里出现的顺序。农民选一个，之后可以换。
+- Mei 的结果：A Orchard warmth（5 分，故事和理念都提到 fruit），B Made with care（2 分，“pick every fruit by hand”），C Fresh from the farm（2 分，种植方式 “Fresh and seasonal”）。Figma 页面 “Delima Orchard – 3 options”。
