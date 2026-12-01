@@ -104,3 +104,19 @@ Ziwen：“你作为规则制定者，然后 figma 来生成。”代码不再�
 - 槽位文字放不下时：商品名缩字号到下限，再不行截断并提示农民；其他文字换行，不缩。
 - 同一农场的所有商品共用 logo、字体、标志色、固定区样式。
 - 不加任何槽位以外的文字。
+
+## 风格从农民输入来（2026-12-01，Ziwen：“农民 input 什么了你要提取一些信息，然后符合的字体、设计风格”）
+
+沿用已有的 `brandFarmContext` 主题识别：从故事（权重 2）、理念（3）、种植方式（2）、种什么（1）里找主题词，否定句不算。主题分数最高的决定**品牌的包装风格**（整个农场一致，不是每个商品一个）。同分时，和“种什么”匹配的主题赢，因为包装卖的是商品。农民可以改。
+
+| 风格 | 对应主题 | logo 字体 | 商品名字体 | 画面 | 参考 |
+|---|---|---|---|---|---|
+| 手作 Hand-made | Made with care、Rooted in tradition、Close to nature、A neighbourly welcome | 手写体（Courgette 等） | DM Serif Display | 奶油底，左侧标志色竖条放 logo，农场色板做成手剪色块 | Superbeans |
+| 丰收 Harvest bold | Golden harvest、Orchard warmth、Botanical colour | Bree Serif | Bricolage Grotesque 特粗，竖排 | 商品主色满版（压暗），商品名竖排贴右边 | Kupo、Tindara |
+| 清爽 Fresh clean | Fresh from the farm、Quiet simplicity、Coastal calm | Bricolage Grotesque | Bricolage Grotesque 特粗，横排 | 奶油底，顶部按农场色板占比生成横条 | Broadcast |
+
+三种风格共用同一个固定信息标签组件（农民原话、数量 / 产地 / 配料 / 过敏原、种植方式），所以不同农场、不同风格的固定区读法一样。
+
+### 网格
+
+面板 600 × 750：6 栏，边距 40，栏间距 16（栏宽 73.33）；纵向 8 px 基线，所有元素的 y 和高度取 8 的倍数。间距只用 8 / 16 / 24 / 32 / 40 / 64。
