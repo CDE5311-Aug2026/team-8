@@ -37,14 +37,20 @@ export function extractPalette(pixels:Uint8ClampedArray,count=5):Swatch[]{
  return cents.map((c,j)=>({hex:toHex(c),share:sizes[j]/pts.length})).filter(s=>s.share>0).sort((a,b)=>b.share-a.share);
 }
 
+export const DEFAULT_HUE=145; // leaf green, used when a colour has no hue of its own (pure grey)
+const ACHROMATIC=0.02;
 // Raises washed-out colours to the saturation floor and keeps lightness off pure white/black.
+// S is re-measured after the 8-bit hex round trip and nudged up until it really is at the floor.
 export function liftSaturation(hex:string,floor=SATURATION_FLOOR):string{
- const{h,s,l}=toHsl(fromHex(hex));
- return toHex(fromHsl(h,Math.max(s,floor+.005),Math.min(.75,Math.max(.25,l))));
+ const{h,s,l}=toHsl(fromHex(hex)),hh=s<ACHROMATIC?DEFAULT_HUE:h,ll=Math.min(.75,Math.max(.25,l));
+ let t=Math.max(s,floor),out=toHex(fromHsl(hh,t,ll));
+ for(let i=0;i<40&&toHsl(fromHex(out)).s<floor;i++){t=Math.min(1,t+.004);out=toHex(fromHsl(hh,t,ll));}
+ return out;
 }
 
-export function mainColour(swatches:Swatch[]):string{
- const by=[...swatches].sort((a,b)=>b.share-a.share);
- const pick=by.find(w=>{const{s,l}=toHsl(fromHex(w.hex));return s>=.12&&l<=.92;})??by[0];
+export function mainColour(swatches:Swatch[],fallback?:string):string{
+ const by=[...swatches].sort((a,b)=>b.share-a.share),sat=(w:Swatch)=>toHsl(fromHex(w.hex));
+ if(fallback&&by.every(w=>sat(w).s<ACHROMATIC))return liftSaturation(fallback);
+ const pick=by.find(w=>{const{s,l}=sat(w);return s>=.12&&l<=.92;})??by[0];
  return liftSaturation(pick?pick.hex:'#808080');
 }

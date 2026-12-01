@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {extractPalette,liftSaturation,mainColour} from '../shared/packColour.ts';
+import {extractPalette,liftSaturation,mainColour,DEFAULT_HUE} from '../shared/packColour.ts';
 type Block=[[number,number,number,number],number];
 const pixels=(...blocks:Block[])=>{const n=blocks.reduce((a,b)=>a+b[1],0),out=new Uint8ClampedArray(n*4);let i=0;for(const[c,count]of blocks)for(let k=0;k<count;k++,i+=4)out.set(c,i);return out;};
 const rgb=(hex:string)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -21,7 +21,19 @@ test('extraction is reproducible',()=>{
 });
 test('grey photo still gives a coloured main colour',()=>{
  const m=mainColour(extractPalette(pixels([[128,128,130,255],100])));
- assert.ok(saturation(m)>=.45);
+ assert.ok(saturation(m)>=.45);assert.ok(Math.abs(hue(m)-DEFAULT_HUE)<4);
+});
+test('achromatic photo uses the fallback colour when one is given',()=>{
+ const sw=extractPalette(pixels([[128,128,128,255],100])),m=mainColour(sw,'#c0392b');
+ assert.ok(Math.abs(hue(m)-hue('#c0392b'))<4);assert.ok(saturation(m)>=.45);
+});
+test('saturation floor holds after hex rounding across an RGB grid',()=>{
+ const h=(n:number)=>n.toString(16).padStart(2,'0');let n=0;
+ for(let r=0;r<=255;r+=5)for(let g=0;g<=255;g+=5)for(let b=0;b<=255;b+=5){
+  const out=liftSaturation('#'+h(r)+h(g)+h(b)),c=hsl(out);n++;
+  assert.ok(c.s>=.45,`${out} s=${c.s}`);assert.ok(c.l>=.24&&c.l<=.76,`${out} l=${c.l}`);
+ }
+ assert.ok(n>100000);
 });
 test('white plate is skipped for the fruit colour',()=>{
  const m=mainColour(extractPalette(pixels([[248,248,246,255],70],[[190,35,50,255],30])));
