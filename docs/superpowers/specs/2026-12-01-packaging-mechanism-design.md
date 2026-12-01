@@ -120,3 +120,33 @@ Ziwen：“你作为规则制定者，然后 figma 来生成。”代码不再�
 ### 网格
 
 面板 600 × 750：6 栏，边距 40，栏间距 16（栏宽 73.33）；纵向 8 px 基线，所有元素的 y 和高度取 8 的倍数。间距只用 8 / 16 / 24 / 32 / 40 / 64。
+
+## 示范石榴农民与包装形状（2026-12-01，Ziwen：“你编造就好了，按照我们之前说的 mechanism”）
+
+原来的示范农民 Alex 写的是养蜂和蜂蜜，和石榴对不上，包装从他的资料里推不出来。所以给石榴另写一份**示范资料（虚构，只用于原型）**：
+
+- 农民：Mei；农场：Delima Orchard；地点：Lim Chu Kang, Singapore
+- 故事：My father planted our first pomegranate trees in 1998. We still pick every fruit by hand when the skin turns deep red, and bring them to the Sunday market ourselves.
+- 种什么：Pomegranates
+- 理念：Let each fruit ripen on the tree, and pick it only when it is ready.
+- 种植方式：Natural methods, Fresh and seasonal
+
+用现有的 `brandFarmContext` 跑出来的结果：最高主题 Orchard warmth（故事和理念都提到 fruit，5 分），对应“丰收 Harvest bold”风格；logo 字体推荐第一是 Oleo Script，标志推荐第一是 Sun。
+
+裁定：logo 字体以品牌流程的推荐（农民可改）为准，不用上面风格表里的 Bree Serif，因为 logo 是整个农场共用的，会显示在农场主页上，应该由品牌那一步决定。风格表的字体一栏只作为农民没有品牌时的默认。
+
+### 形状由商品决定
+
+形状不再按“水果 → 盒”一刀切，而是看数量、大小、表皮软硬，以及怎么卖：
+
+| 条件 | 形状 |
+|---|---|
+| 1 个，表皮硬，直径约 8 cm 以上 | 纸浆托 + 一圈纸腰带，果子本身露在外面 |
+| 2–6 个 | 托盘 + 一圈封套 |
+| 软、易压（莓果等） | 带盖小盒，标签贴盖上 |
+| 酱、蜂蜜 | 罐，环绕标签 |
+| 农民选“送礼” | 盒子（之前的方盒方向） |
+
+石榴：1 个、表皮硬、约 10 cm、农民自己在周日市集卖，所以用纸浆托 + 腰带。果子看得见，腰带上就不放照片；照片只用在上架页，同时仍用来取主色。腰带 320 × 45 mm，分三段：农民原话（注明出自 Mei）、品牌 + 商品名 + 份量（正面）、固定信息标签。
+
+这张表是我的推理，没有查过行业资料，Ziwen 可改。
