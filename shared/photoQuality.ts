@@ -9,7 +9,12 @@ export const CUTOUT_RANGE:readonly [number,number]=[0.08,0.9];
  * Checks run in order dark, blurry, cutout. Pure, no DOM.
  */
 export function assessPhoto(input:{pixels:Uint8ClampedArray;width:number;height:number;mask?:Uint8ClampedArray}):PhotoCheck{
- const{pixels,width:w,height:h,mask}=input,n=w*h,grey=new Float64Array(n);
+ const{pixels,width:w,height:h,mask}=input;
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<0||h<0)throw new RangeError('width and height must be non-negative integers');
+ const n=w*h;
+ if(pixels.length!==n*4)throw new RangeError('pixels length must be width*height*4');
+ if(mask&&mask.length!==n)throw new RangeError('mask length must be width*height (one alpha byte per pixel)');
+ const grey=new Float64Array(n);
  let sum=0;
  for(let i=0;i<n;i++){const g=.2126*pixels[i*4]+.7152*pixels[i*4+1]+.0722*pixels[i*4+2];grey[i]=g;sum+=g;}
  if(!n||sum/n/255<MIN_BRIGHTNESS)return{ok:false,reason:'dark'};

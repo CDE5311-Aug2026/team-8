@@ -14,3 +14,6 @@ test('checkerboard without a mask passes',()=>{assert.deepEqual(assessPhoto({pix
 test('mask that keeps almost nothing fails',()=>{assert.deepEqual(assessPhoto({pixels:checker(),width:W,height:H,mask:maskShare(.02)}),{ok:false,reason:'cutout'});});
 test('mask that keeps nearly everything fails',()=>{assert.deepEqual(assessPhoto({pixels:checker(),width:W,height:H,mask:maskShare(.97)}),{ok:false,reason:'cutout'});});
 test('dark is reported before blurry and cutout',()=>{assert.deepEqual(assessPhoto({pixels:flat(0,0,0),width:W,height:H,mask:maskShare(0)}),{ok:false,reason:'dark'});});
+test('short pixel buffer throws',()=>{assert.throws(()=>assessPhoto({pixels:new Uint8ClampedArray(W*H*4-4),width:W,height:H}),RangeError);});
+test('RGBA-length mask throws',()=>{assert.throws(()=>assessPhoto({pixels:checker(),width:W,height:H,mask:new Uint8ClampedArray(W*H*4)}),RangeError);});
+test('non-integer width throws',()=>{assert.throws(()=>assessPhoto({pixels:checker(),width:W+.5,height:H}),RangeError);});
