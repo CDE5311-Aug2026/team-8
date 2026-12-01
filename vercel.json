@@ -1,6 +1,10 @@
 {
   "functions": {
     "api/analyze.ts": { "maxDuration": 60 },
-    "api/branding.ts": { "maxDuration": 120 }
-  }
+    "api/branding.ts": { "maxDuration": 120 },
+    "api/farmLine.ts": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/api/farm-line", "destination": "/api/farmLine" }
+  ]
 }
