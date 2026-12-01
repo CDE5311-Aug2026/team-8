@@ -229,3 +229,73 @@ test('lifted colours never become pure white or black',()=>{ /* liftSaturation('
 - [ ] **Step 2:** Walk onboarding → brand → add product → packaging → preview → live in `npm run dev`; screenshot each packaging state for Ziwen.
 - [ ] **Step 3:** Show Ziwen the screenshots; collect visual changes (fonts, badge shape) before anything is pushed.
 - [ ] **Step 4:** Note for the portfolio follow-up: which parts are real (list per module) so the page text claims only those.
+
+---
+
+## Amendment (2026-12-01): Figma templates, base forms × base layouts × theme fonts
+
+Spec sections “模板改由 Figma 设计”, “示范石榴农民与包装形状”, “包装字体跟农场调性走”, “两层基础：形状 × 版式” supersede Task 4's renderer layouts (`land`/`product`) and Task 6's `PackagingEditorV3`. Task 4's `resolvePackaging` fixed-row logic and Tasks 1–3, 5 stay. Task 6 is replaced by Tasks 9 and 10. Task 7 (demo) still blocked on the photo source; it will also switch the add-product demo to the demo pomegranate farmer.
+
+Templates (exported from Figma file Xcn9gKZSL7In0cC561xYMM, page “Code templates (export)”) live in `shared/templates/`:
+- Surfaces, layer names as SVG ids: `surface-{full|stamp|split|type}-{band|sticker}.svg` (band 1280×180 = 320×45 mm; sticker 400×440). Slots: `slot/logo`, `brand/mark`, `slot/name`, `slot/fixed/quantity` (front), `slot/line`, `slot/line/by`, `label/{quantity,origin,ingredients,allergens}`, `slot/fixed/{quantity,origin,ingredients,allergens}` (label), `label/panel`, `fill/light`, `art/rule-N`. The `type` layout has no `slot/line`.
+- Template colours to remap: `#5A1018` → product main, `#8F2926` → accent, `#F3DCD6` → light tint. `#FBF6EA` cream and `#1D2B1F` ink are fixed. Template fonts: name `Fraunces` 900, body `Instrument Sans`, logo `Oleo Script`.
+- Forms 800×800: `form-{cradle|bag|tray|box}.svg` with `slot/surface` (cradle and tray: a curved path; bag and box: a rect) and `slot/photo` (tray: `slot/photo-1..3`), grey `#808080` placeholders.
+
+### Task 9: Template engine, form rule and recommended options
+
+**Files:**
+- Create: `shared/packTemplates.ts`, `shared/packOptions.ts`, `shared/templates/index.ts` (imports the SVGs as strings via Vite `?raw`; tests read them with `fs`)
+- Modify: `shared/brandFarmContext.ts` (export a ranking with evidence), `shared/branding.ts` (add `pomegranateDemoProfile`)
+- Test: `tests/packTemplates.test.ts`, `tests/packOptions.test.ts`
+
+**Interfaces:**
+- `type PackForm='cradle'|'bag'|'tray'|'box'`; `type PackLayoutV3='full'|'stamp'|'split'|'type'`; `type PackFonts={name:string;nameWeight:number;body:string;line?:string;lineStyle?:'italic'}`.
+- `formFor(p:{name:string;category:string;quantity:string;gift?:boolean}):{recommended:PackForm;allowed:PackForm[]}` — count = first integer in `quantity` (default 1). Rule order: `gift` → box; count 2–6 → tray; count 1 and name matches `LARGE_FIRM` (pomegranate, mango, papaya, pineapple, melon, watermelon, pomelo, grapefruit, durian, coconut, jackfruit, dragon fruit, avocado) → cradle; else bag. `allowed` = all four minus `tray` when count < 2. Only for categories Fruit, Vegetables, Herbs; other categories return `null` (keep the existing renderer for now).
+- `surfaceFor(form):'band'|'sticker'` — cradle, tray → band; bag, box → sticker.
+- `brandFarmContext.ts`: `farmThemeRanking(profile):{name:string;score:number;evidence:{label:string;text:string}}[]` — same scoring as `farmBrandPrompts`; ties: theme matching “What you grow” first, then theme list order; evidence = highest-weight matching source and its matching sentence (verbatim).
+- `THEME_STYLE: Record<ThemeName,{layout:PackLayoutV3;fonts:PackFonts}>` — exact table:
+  Orchard warmth full Fraunces 900 / Instrument Sans; Golden harvest full Corben 700 / Work Sans; Made with care stamp Young Serif 400 / Work Sans, line Instrument Serif italic; Rooted in tradition stamp Gloock 400 / Libre Franklin; A neighbourly welcome stamp Shrikhand 400 / Hanken Grotesk; Fresh from the farm split Archivo 900 / Archivo; Close to nature split Epilogue 800 / Epilogue; Botanical colour split Petrona 900 / DM Sans; Quiet simplicity type Manrope 800 / Manrope; Coastal calm type Sora 700 / Sora.
+  `APP_FONTS=['Bricolage Grotesque','Bree Serif','Palanquin','Figtree','Lato','Silom']` — no `THEME_STYLE` font may be in it (test).
+- `packOptions(profile):{theme:string;layout:PackLayoutV3;fonts:PackFonts;why:{label:string;quote:string}|null;recommended:boolean}[]` — exactly 3: top 3 ranked themes; fewer than 3 → fill from `['Fresh from the farm','Made with care','Quiet simplicity']` not already used, `why:null`. First is `recommended`.
+- `type SurfaceValues={farmName:string;logoFont:string;markSvg:string;name:string;quantity:string;line:string|null;lineBy:string|null;fixed:{quantity:string;ingredients:string;allergens:string;origin:string};colours:{main:string;accent:string;light:string};fonts:PackFonts}` (fixed values already resolved; empty → `MISSING` from `shared/packaging.ts`).
+- `fillSurface(svg:string,v:SurfaceValues,measure?:(text:string,font:string,size:number,weight:number)=>number):{svg:string;nameTruncated:boolean;missing:string[]}` — string-based (no DOM): remap colours; set `font-family`/`font-weight` on `slot/name` (fonts.name), on `slot/logo` (logoFont), on `slot/line` (fonts.line ?? fonts.body, italic if set), on every `label/*`, `slot/fixed/*`, `slot/line/by` (fonts.body); replace text in each slot, keeping the first `<tspan>`'s x/y; `slot/line` re-wraps into tspans at the template's line height within its box width; label values re-wrap within the column width; `slot/name` shrinks from template size down to `NAME_MIN` (band 40, sticker 32) until it fits the template's box width, then truncates with “…” and sets `nameTruncated`; `line===null` removes `slot/line` and `slot/line/by`; `brand/mark` group contents replaced by `markSvg` scaled into the same box; all text XML-escaped. Box widths come from a per-template constant table measured from the SVGs (name box = surface segment width minus 2×32 for band front, 336 for sticker).
+- Contrast: `fillSurface` darkens `main` (keep hue) until cream on main ≥ 4.5, and `accent` until accent on cream ≥ 4.5; `light` is main mixed toward cream until main on light ≥ 4.5. Reuse `contrastRatio` from `shared/brandRefined.ts`.
+- `composeForm(formSvg:string,form:PackForm,surfaceSvg:string,photo:string|null):string` — rect `slot/surface` → nested `<svg>` with the surface at the rect's bounds; path `slot/surface` → `<clipPath>` from the path, surface front segment (band viewBox `427 0 426 180`) fitted to the path's bounding box; `slot/photo*` → `<image href=photo preserveAspectRatio="xMidYMid meet">` at the rect, or removed when `photo===null`.
+- `pomegranateDemoProfile` in `shared/branding.ts` with the exact Mei / Delima Orchard values from the spec (comment: made-up demo data).
+
+- [ ] **Step 1: Write failing tests:**
+  - `formFor` — Pomegranate/Fruit/“1 fruit” → cradle, allowed excludes tray; “4 fruits” → tray; gift → box; Spinach/Vegetables/“1 bunch” → bag; Honey/Pantry → null.
+  - `packOptions(pomegranateDemoProfile)` themes = Orchard warmth, Made with care, Fresh from the farm; layouts full, stamp, split; first recommended; why quotes are substrings of the profile.
+  - a profile with empty story/philosophy/products/practices still gets 3 options, all `why:null`.
+  - no `THEME_STYLE` font is in `APP_FONTS`.
+  - each of the 8 surfaces filled with Mei's values: contains `Delima Orchard`, `Pomegranate`, `Lim Chu Kang, Singapore`; no `#5A1018` left when main is `#2f5d3a`; `font-family="Fraunces"` replaced by the option font on `slot/name`.
+  - missing allergens → `Add before publishing` appears and `missing` includes `allergens`; never `No allergens`.
+  - 60-character product name → `nameTruncated` true or name font-size ≥ `NAME_MIN`; never below.
+  - `line:null` → no `id="slot/line"`.
+  - `<script>` in the name is escaped.
+  - for main colours `#f4e04d`, `#9ad1d4`, `#5a1018`, `#2f5d3a`, all text/background pairs pass 4.5.
+  - `composeForm` for each form contains the surface's `Delima Orchard`, and has no `<image` when `photo===null`.
+- [ ] **Step 2: Run** `node --test tests/packTemplates.test.ts tests/packOptions.test.ts` — FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** `npm test` and `npx tsc --noEmit` — PASS.
+- [ ] **Step 5: Commit** `"Packaging v3: Figma template engine, form rule, recommended options"`
+
+### Task 10: Packaging step in the product flow
+
+**Files:**
+- Create: `src/PackagingStepV3.tsx`, `src/packaging-v3.css`, `src/photoPipeline.ts`, `src/packFonts.ts`
+- Modify: `package.json` (`@imgly/background-removal`; `@fontsource/*` for every `THEME_STYLE` font), `shared/productFlow.ts` (`ProductDraft.pack`, `restoreProductWork`, `labelSvg`), `src/ProductFlowV2.tsx` (“Your packaging” screen)
+- Test: `tests/productFlow.test.ts` (extend)
+
+**Interfaces:**
+- Consumes: Task 9; `extractPalette`, `mainColour` (Task 1); `assessPhoto` (Task 2); `pickFarmLine` + `/api/farm-line` (Task 3, client sends the Authorization bearer as the branding client does; on any failure use `pickFarmLine`); brand kit (logo font, mark, signature).
+- `ProductDraft.pack?:{form:PackForm;layout:PackLayoutV3;theme:string;photo:'photo'|'plain'}`. `restoreProductWork`: invalid `pack` dropped; drafts without `pack` get defaults on opening the packaging step (recommended form, first option).
+- `runPhotoPipeline(dataUrl):Promise<{palette:Swatch[];cutout:string|null;check:PhotoCheck}>` — catch `RangeError` from `assessPhoto` → cutout null. Add the edge-touch check from the ledger finding: subject touching 3+ photo edges → fail with reason.
+- `PackagingStepV3` props `{product:ProductDraft;profile:FarmerProfile;brand:BrandKit;onChange:(pack)=>void}`: form chooser (allowed forms, recommended marked “Suggested for your product”), 3 option cards (form mockup thumbnail via `composeForm`, theme name, “From your story: “…””), then “Layout” (4) and “Fonts” (the 10 theme font sets) switches, and the flat print file below. Photo / colour-only switch with the automatic fallback reason. Accent = brand signature colour (`validFarmPalette` on the kit's `farmPalette` first).
+- `labelSvg` uses `fillSurface` for produce with `pack`; other categories keep the existing renderer.
+
+- [ ] **Step 1: Write failing tests:** draft with invalid `pack` restores without it; draft with valid `pack` round-trips; `labelSvg` for a produce draft with `pack` contains `slot/fixed/origin` value from `profile.location`.
+- [ ] **Step 2: Run** `node --test tests/productFlow.test.ts` — FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** `npm test`, `npx tsc --noEmit`, `npm run build` — PASS. Manual in `npm run dev`: add a Fruit product “Pomegranate”, “1 fruit”; cradle suggested; 3 options render; switch form, layout, fonts; missing allergens show the gap.
+- [ ] **Step 5: Commit** `"Packaging v3: packaging step with forms, layouts and theme fonts"`
