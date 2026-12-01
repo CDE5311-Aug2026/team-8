@@ -1,0 +1,30 @@
+<svg width="400" height="440" viewBox="0 0 400 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="surface/stamp/sticker">
+<rect width="400" height="440" fill="#FBF6EA"/>
+<rect id="art/rule-1" x="12.4999" y="12.4999" width="375" height="415" stroke="#5A1018"/>
+<rect id="art/rule-2" x="17.4999" y="17.4999" width="365" height="405" stroke="#5A1018"/>
+<g id="brand/mark" clip-path="url(#clip0_18_319)">
+<g id="Group">
+<path id="Vector" d="M131.2 46.9001C131.2 48.7228 129.723 50.2004 127.9 50.2004C126.077 50.2004 124.6 48.7228 124.6 46.9001C124.6 45.0774 126.077 43.5998 127.9 43.5998C129.723 43.5998 131.2 45.0774 131.2 46.9001Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#5A1018"/>
+<path id="Vector_2" d="M127.9 38.6498V40.3004M127.9 53.4998V55.1504M122.067 41.0672L123.231 42.2309M132.569 51.5693L133.733 52.733M119.65 46.9001H121.301M134.5 46.9001H136.151M123.231 51.5693L122.067 52.733M133.733 41.0672L132.569 42.2309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#5A1018"/>
+</g>
+</g>
+<text id="slot/logo" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Oleo Script" font-size="22" letter-spacing="0em"><tspan x="144" y="53.8749">Delima Orchard</tspan></text>
+<text id="slot/name" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Fraunces" font-size="50" font-weight="900" letter-spacing="-0.01em"><tspan x="34" y="133.075">Pomegranate</tspan></text>
+<text id="slot/fixed/quantity" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="181" y="168.4">1 fruit</tspan></text>
+<text id="slot/line" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="14" letter-spacing="0em"><tspan x="50.0743" y="198.54">&#x201c;Let each fruit ripen on the tree, and pick it only </tspan><tspan x="147.575" y="217.54">when it is ready.&#x201d;</tspan></text>
+<text id="label/quantity" fill="#8F2926" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="40" y="266.68">Quantity</tspan></text>
+<text id="slot/fixed/quantity_2" fill="#1D2B1F" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="40" y="287.4">1 fruit</tspan></text>
+<text id="label/origin" fill="#8F2926" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="208" y="266.68">Origin</tspan></text>
+<text id="slot/fixed/origin" fill="#1D2B1F" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="208" y="287.4">Lim Chu Kang, </tspan><tspan x="208" y="307.4">Singapore</tspan></text>
+<text id="label/ingredients" fill="#8F2926" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="40" y="330.68">Ingredients</tspan></text>
+<text id="slot/fixed/ingredients" fill="#1D2B1F" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="40" y="351.4">Pomegranate</tspan></text>
+<text id="label/allergens" fill="#8F2926" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="208" y="330.68">Allergens</tspan></text>
+<text id="slot/fixed/allergens" fill="#1D2B1F" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="208" y="351.4">No allergens </tspan><tspan x="208" y="371.4">declared</tspan></text>
+</g>
+<defs>
+<clipPath id="clip0_18_319">
+<rect width="19.8" height="19.8" fill="white" transform="translate(118 36.9999)"/>
+</clipPath>
+</defs>
+</svg>
