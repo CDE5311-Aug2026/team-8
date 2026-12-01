@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {resolvePackaging,renderPackagingSvg,packShapeFor,MIN_TEXT,PACK_CREAM,type PackInputs,type PackLayout} from '../shared/packaging.ts';
+import {resolvePackaging,renderPackagingSvg,packShapeFor,MIN_TEXT,PACK_CREAM,textWidth,type PackInputs,type PackLayout} from '../shared/packaging.ts';
 import {contrastRatio,brandPalettes} from '../shared/brandRefined.ts';
 import {sampleProfile} from '../shared/branding.ts';
 import {showcaseProductInfo} from '../shared/showcaseProduct.ts';
@@ -40,19 +40,63 @@ test('missing allergens ask the farmer, never claim none',()=>{
   assert.ok(t.includes('Allergens: Add before publishing'));assert.ok(!/no allergens/i.test(t));
  }
 });
-test('every text sits on a background it reads against at 4.5:1 or more',()=>{
+// Background of each text, read from the shape it is drawn inside (not from data-bg).
+const placed=(svg:string)=>{
+ const out:{fill:string;bg:string;where:string;y:number}[]=[];
+ const add=(body:string,bg:string,where:string)=>{for(const t of texts(body))out.push({fill:attr(t.attrs,'fill')!,bg,where,y:Math.max(...tspans(t.inner).map(sp=>Number(attr(sp.attrs,'y'))))});};
+ let rest=svg.replace(/<g data-pill="1">(<rect[^>]*>)([\s\S]*?)<\/g>/g,(_,rect,body)=>{add(body,attr(rect,'fill')!,'pill');return'';});
+ rest=rest.replace(/<g id="badge"[^>]*>(<path[^>]*>)([\s\S]*?)<\/g>/,(_,shape,body)=>{add(body,attr(shape,'fill')!,'badge');return'';});
+ rest=rest.replace(/<g id="strip"[^>]*>(<rect[^>]*>)([\s\S]*?)<\/g>/,(_,rect,body)=>{add(body,attr(rect,'fill')!,'strip');return'';});
+ const field=rest.match(/<rect width="960" height="([\d.]+)" fill="([^"]+)"\/>/);
+ for(const t of texts(rest)){assert.ok(field,'free text outside any shape');add(`<text${t.attrs}>${t.inner}</text>`,field![2],'field');}
+ for(const o of out)if(o.where==='field')assert.ok(o.y<Number(field![1]),'field text below the field');
+ return out;
+};
+test('every text reads at 4.5:1 or more against the shape it sits on',()=>{
  const productColours=['#8d263c','#2f8f6f','#7f7f7f','#d9a93a','#3a7bd5','#e05a8a'];
  for(const p of brandPalettes)for(const pc of productColours)for(const l of layouts){
   const s=resolvePackaging(base(l,{brandColour:p.main,productPalette:[{hex:pc,share:1}]}));
   assert.ok(contrastRatio(s.colours.ink,s.colours.main)>=4.5,`ink ${p.id} ${pc} ${l}`);
   assert.ok(contrastRatio(s.colours.signature,PACK_CREAM)>=4.5,`signature ${p.id}`);
-  const svg=renderPackagingSvg(s),all=texts(svg);
-  assert.ok(all.length>=6);
-  for(const t of all){
-   const fill=attr(t.attrs,'fill'),bg=attr(t.attrs,'data-bg');
-   assert.ok(fill&&bg,`text without fill/data-bg: ${t.attrs}`);
-   assert.ok(contrastRatio(fill!,bg!)>=4.5,`${p.id} ${pc} ${l}: ${fill} on ${bg}`);
+  const svg=renderPackagingSvg(s),all=placed(svg);
+  assert.equal(all.length,texts(svg).length);assert.ok(all.length>=6);
+  if(l==='land')assert.ok(all.every(t=>t.where!=='field'));
+  for(const t of all)assert.ok(contrastRatio(t.fill,t.bg)>=4.5,`${p.id} ${pc} ${l} ${t.where}: ${t.fill} on ${t.bg}`);
+ }
+});
+const hsl=(c:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;return d?{h:(mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4)*60,s:d/(1-Math.abs(2*l-1))}:{h:0,s:0};};
+test('signature keeps the brand hue and the saturation floor',()=>{
+ for(const brand of ['#c8243a','#f7d24a','#3d3a36','#3f5a3c']){
+  const sig=resolvePackaging(base('land',{brandColour:brand})).colours.signature,d=Math.abs(hsl(sig).h-hsl(brand).h)%360;
+  assert.ok(Math.min(d,360-d)<=10,`${brand} -> ${sig}`);assert.ok(hsl(sig).s>=.45,`${brand} -> ${sig} s=${hsl(sig).s}`);
+  assert.ok(contrastRatio(sig,PACK_CREAM)>=4.5);
+ }
+});
+test('every pill holds its text',()=>{
+ const p={...sampleProfile,growingPractices:['Biodiversity friendly','Community focused','Fresh and seasonal'] as PackInputs['profile']['growingPractices']};
+ for(const l of layouts){
+  const pills=[...svgFor(l,{profile:p}).matchAll(/<g data-pill="1">(<rect[^>]*>)([\s\S]*?)<\/g>/g)];
+  assert.equal(pills.length,4);
+  for(const [,rect,body] of pills){
+   const x=Number(attr(rect,'x')),w=Number(attr(rect,'width'));
+   for(const t of texts(body)){const size=Number(attr(t.attrs,'font-size'));for(const sp of tspans(t.inner)){
+    const sx=Number(attr(sp.attrs,'x'));assert.ok(sx>=x&&sx+textWidth(sp.text,size)<=x+w+.5,`${l}: "${sp.text}" outside pill`);
+   }}
   }
+ }
+});
+test('ingredients not applicable reads as such, not as missing',()=>{
+ const s=resolvePackaging(base('product',{product:{...product,ingredients:'',ingredientsNotApplicable:true}}));
+ assert.deepEqual(s.fixed[2],{label:'Ingredients',value:'Not applicable',missing:false});
+ for(const l of layouts)assert.ok(plain(svgFor(l,{product:{...product,ingredients:'',ingredientsNotApplicable:true}})).includes('Ingredients: Not applicable'));
+ assert.equal(resolvePackaging(base('land',{product:{...product,ingredients:''}})).fixed[2].missing,true);
+});
+test('a missing product name is marked in the hero too',()=>{
+ for(const l of layouts){
+  const svg=svgFor(l,{product:{...product,name:''}});
+  const hero=texts(svg).filter(t=>attr(t.attrs,'font-weight')==='800');
+  assert.ok(hero.length===1&&hero[0].attrs.includes('data-missing="true"')&&hero[0].attrs.includes('font-style="italic"'));
+  assert.ok(!svg.includes('font-stretch'));
  }
 });
 test('no pure white or black anywhere',()=>{
@@ -78,7 +122,7 @@ test('long name and ingredients wrap into more lines, all inside the fixed zone'
   for(const t of texts(wide.body)){
    const size=Number(attr(t.attrs,'font-size')),anchor=attr(t.attrs,'text-anchor')??'start';
    for(const sp of tspans(t.inner)){
-    const x=Number(attr(sp.attrs,'x')),w=sp.text.replace(/&\w+;/g,'_').length*size*.5;
+    const x=Number(attr(sp.attrs,'x')),w=textWidth(sp.text.replace(/&\w+;/g,'_'),size);
     const left=anchor==='middle'?x-w/2:x,right=anchor==='middle'?x+w/2:x+w;
     assert.ok(left>=wide.x&&right<=wide.x+wide.w,`${l}: "${sp.text}" ${left}-${right} outside ${wide.x}-${wide.x+wide.w}`);
    }

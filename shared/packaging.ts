@@ -16,7 +16,7 @@ export type PackSpec={shape:PackShape;layout:PackLayout;colours:{main:string;sig
 export const PACK_CREAM='#fbf6ea',PACK_DARK='#1d2b1f';
 export const MIN_TEXT=22; // smallest font-size in SVG units at 960 wide
 export const WRAP_WIDTH={land:620,product:840} as const; // fixed-zone text box per layout
-export const MISSING='Add before publishing';
+export const MISSING='Add before publishing',NOT_APPLICABLE='Not applicable';
 const MIN_CONTRAST=4.5,CHAR=.58,SANS='Bricolage Grotesque, sans-serif';
 
 export const packShapeFor=(category:string):PackShape=>['fruit','vegetables'].includes(category.trim().toLowerCase())?'carton':'jar';
@@ -33,12 +33,12 @@ const hsl=(c:string)=>{
  if(!d)return{h:0,s:0,l};
  return{h:(mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4)*60,s:d/(1-Math.abs(2*l-1)),l};
 };
-const rotateHue=(c:string,deg:number)=>{
- const {h:h0,s,l}=hsl(c);if(!s)return c;
- const h=((h0+deg)%360+360)%360,k=(1-Math.abs(2*l-1))*s,x=k*(1-Math.abs((h/60)%2-1)),m=l-k/2;
+const fromHsl=(h0:number,s:number,l:number)=>{
+ const h=(h0%360+360)%360,k=(1-Math.abs(2*l-1))*s,x=k*(1-Math.abs((h/60)%2-1)),m=l-k/2;
  const [p,q,u]=[[k,x,0],[x,k,0],[0,k,x],[0,x,k],[x,0,k],[k,0,x]][Math.floor(h/60)%6];
  return hex([(p+m)*255,(q+m)*255,(u+m)*255]);
 };
+const rotateHue=(c:string,deg:number)=>{const {h,s,l}=hsl(c);return s?fromHsl(h+deg,s,l):c;};
 export const BAND_HUE_GAP=20; // bands never repeat a hue as a lighter/darker copy
 const hueGap=(a:string,b:string)=>{const d=Math.abs(hsl(a).h-hsl(b).h)%360;return Math.min(d,360-d);};
 
@@ -54,11 +54,12 @@ export function readableOn(bg:string,preferred?:string):{bg:string;ink:string}{
  }
  return{bg:PACK_DARK,ink:PACK_CREAM};
 }
-// Brand colour, darkened only as far as needed to read on cream (it is used as text on cream and as pill fill under cream text).
+// Brand colour at the saturation floor, with only its lightness lowered (same hue and saturation) until it reads on cream.
 function signatureOf(brand:string){
- let s=avoidPure(isHex(brand)?brand:brandPalettes[0].main);
- for(let i=0;i<40&&contrastRatio(s,PACK_CREAM)<MIN_CONTRAST;i++)s=mix(s,PACK_DARK,.08);
- return s;
+ const {h,s:sat,l}=hsl(liftSaturation(isHex(brand)?brand:brandPalettes[0].main));
+ let ll=l,out=fromHsl(h,sat,ll);
+ for(let k=0;k<80&&contrastRatio(out,PACK_CREAM)<MIN_CONTRAST&&ll>.06;k++){ll-=.01;out=fromHsl(h,sat,ll);}
+ return out;
 }
 function bandColours(source:Swatch[],main:string,signature:string){
  const out:string[]=[],add=(c:string)=>{if(out.every(o=>hueGap(o,c)>=BAND_HUE_GAP))out.push(c);};
@@ -74,7 +75,7 @@ const safeImage=(src:string)=>/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]
 export function resolvePackaging(i:PackInputs):PackSpec{
  const signature=signatureOf(i.brandColour);
  const {bg:main,ink}=readableOn(mainColour(i.productPalette,isHex(i.brandColour)?i.brandColour:signature));
- const rows:[string,string][]=[['Product',i.product.name],['Quantity',i.product.quantity],['Ingredients',i.product.ingredients],['Allergens',i.product.allergens],['Origin',i.profile.location]];
+ const rows:[string,string][]=[['Product',i.product.name],['Quantity',i.product.quantity],['Ingredients',i.product.ingredientsNotApplicable===true?NOT_APPLICABLE:i.product.ingredients],['Allergens',i.product.allergens],['Origin',i.profile.location]];
  const line=i.design.line!==null&&validFarmLine(i.profile,i.design.line)?i.design.line:null;
  const practices=(i.profile.growingPractices??[]).filter((p:GrowingPractice)=>growingPractices.includes(p)).slice(0,3);
  return{
@@ -86,6 +87,8 @@ export function resolvePackaging(i:PackInputs):PackSpec{
 }
 
 // ---- Renderer -------------------------------------------------------------
+// One width estimate for wrapping, pill sizing and the tests: CHAR em per character.
+export const textWidth=(value:string,size:number)=>value.length*size*CHAR;
 const chars=(width:number,size:number)=>Math.max(4,Math.floor(width/(size*CHAR)));
 const n=(v:number)=>Math.round(v*10)/10;
 type TextOpts={x:number;y:number;size:number;lh:number;fill:string;bg:string;lines:string[];family?:string;weight?:number;anchor?:'start'|'middle';extra?:string};
@@ -97,8 +100,8 @@ function text(o:TextOpts){
 const blockH=(count:number,size:number,lh:number)=>size*.9+(count-1)*lh+size*.3;
 type Pill={w:number;h:number;draw:(x:number,y:number)=>string};
 function pill(label:string,size:number,maxW:number,fill:string,ink:string):Pill{
- const pad=size*.9,lh=size*1.3,lines=wrapWords(label,chars(maxW-2*pad,size)),w=Math.min(maxW,Math.max(...lines.map(l=>l.length))*size*.56+2*pad),h=blockH(lines.length,size,lh)+size*.8;
- return{w,h,draw:(x,y)=>`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(Math.min(h/2,size*1.2))}" fill="${fill}"/>`+text({x:x+pad,y:y+size*.4+size*.9,size,lh,fill:ink,bg:fill,lines,weight:600})};
+ const pad=size*.9,lh=size*1.3,lines=wrapWords(label,chars(maxW-2*pad,size)),w=Math.min(maxW,Math.max(...lines.map(l=>textWidth(l,size)))+2*pad),h=blockH(lines.length,size,lh)+size*.8;
+ return{w,h,draw:(x,y)=>`<g data-pill="1"><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(Math.min(h/2,size*1.2))}" fill="${fill}"/>`+text({x:x+pad,y:y+size*.4+size*.9,size,lh,fill:ink,bg:fill,lines,weight:600})+'</g>'};
 }
 // Flow pills into rows inside [x0, x0+width]; returns svg and the height used.
 function flow(pills:Pill[],x0:number,width:number,y0:number,align:'start'|'middle',gap=14){
@@ -143,15 +146,15 @@ function renderLand(spec:PackSpec){
  const farmH=blockH(farm.length,farmSize,farmSize*1.15),nameH=blockH(name.length,nameSize,nameSize*1.05);
  const rowsH=rows.reduce((a,{lines})=>a+blockH(lines.length,rowSize,rowLh)+6,0);
  const contentH=farmH+18+nameH+26+rowsH,badgeH=2*tip+2*pad+contentH;
- const pills=[...(spec.farm.line?[pill(spec.farm.line,24,840,signature,cream)]:[])];
- const marks=spec.farm.practices.map(p=>pill(p,MIN_TEXT,840,signature,cream));
+ const pills=[...(spec.farm.line?[pill(spec.farm.line,24,840,cream,signature)]:[])];
+ const marks=spec.farm.practices.map(p=>pill(p,MIN_TEXT,840,cream,signature));
  const lineFlow=flow(pills,60,840,0,'middle'),markFlow=flow(marks,60,840,0,'middle');
  const zoneH=(lineFlow.h?lineFlow.h+20:0)+markFlow.h;
  const height=Math.max(baseHeight(spec.shape),100+badgeH+(zoneH?48+zoneH:0)+100);
  const top=(height-(badgeH+(zoneH?48+zoneH:0)))/2,bot=top+badgeH;
  let y=top+tip+pad,body='';
  body+=text({x:480,y:y+farmSize*.9,size:farmSize,lh:farmSize*1.15,fill:signature,bg:cream,lines:farm,family:`${spec.farm.logoFont}, serif`,anchor:'middle'});y+=farmH+18;
- body+=text({x:480,y:y+nameSize*.9,size:nameSize,lh:nameSize*1.05,fill:dark,bg:cream,lines:name,weight:800,anchor:'middle'});y+=nameH+26;
+ body+=text({x:480,y:y+nameSize*.9,size:nameSize,lh:nameSize*1.05,fill:dark,bg:cream,lines:name,weight:800,anchor:'middle',extra:spec.fixed[0].missing?' font-style="italic" data-missing="true"':''});y+=nameH+26;
  for(const {r,lines} of rows){body+=text({x:480,y:y+rowSize*.9,size:rowSize,lh:rowLh,fill:dark,bg:cream,lines,anchor:'middle',extra:r.missing?' font-style="italic" data-missing="true"':''});y+=blockH(lines.length,rowSize,rowLh)+6;}
  const hex=`M480 ${n(top)}L${bx+bw} ${n(top+tip)}V${n(bot-tip)}L480 ${n(bot)}L${bx} ${n(bot-tip)}V${n(top+tip)}Z`;
  const below=bot+48,farmZone=lineFlow.h?`<g transform="translate(0 ${n(below)})">${lineFlow.svg}</g>`:'';
@@ -168,7 +171,7 @@ function renderProduct(spec:PackSpec){
  y=Math.max(y+40,img?470:260);
  let nameSize=112,name=wrapWords(spec.fixed[0].value,chars(tw,nameSize));
  if(name.length>3){nameSize=64;name=wrapWords(spec.fixed[0].value,chars(tw,nameSize));}
- body+=text({x:tx,y:y+nameSize*.9,size:nameSize,lh:nameSize*.98,fill:ink,bg:main,lines:name,weight:800,extra:' font-stretch="condensed"'});
+ body+=text({x:tx,y:y+nameSize*.9,size:nameSize,lh:nameSize*.98,fill:ink,bg:main,lines:name,weight:800,extra:spec.fixed[0].missing?' font-style="italic" data-missing="true"':''});
  y+=blockH(name.length,nameSize,nameSize*.98)+32;
  if(spec.farm.line){const f=flow([pill(spec.farm.line,24,tw,cream,signature)],tx,tw,y,'start');body+=f.svg;y+=f.h+20;}
  if(spec.farm.practices.length){const f=flow(spec.farm.practices.map(p=>pill(p,MIN_TEXT,tw,cream,signature)),tx,tw,y,'start');body+=f.svg;y+=f.h;}
