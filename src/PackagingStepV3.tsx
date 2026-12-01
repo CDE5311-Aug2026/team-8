@@ -1,0 +1,91 @@
+// Demo packaging step for the showcase pomegranate: shows what the packaging was made from
+// (photo colour, the farmer's own sentence, the form rule) and lets the farmer switch form, option, layout and fonts.
+import {useEffect,useMemo,useState} from 'react';
+import {extractPalette,mainColour} from '../shared/packColour';
+import {pomegranateDemoProfile} from '../shared/branding';
+import {surfaceFor} from '../shared/packOptions';
+import {composeForm,fillSurface,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
+import {FORM_TEMPLATES,SURFACE_TEMPLATES} from '../shared/templates/index';
+import {demoOptions,fontSetLabel,formChoices,formReason,LAYOUT_LABEL,opaquePixels,surfaceValues} from './packStepV3';
+import {readPixels} from './photoPixels';
+import './packFonts';
+import './packaging-v3.css';
+
+type Product={name:string;category:string;quantity:string;ingredients:string;allergens:string};
+const CUTOUT=`${import.meta.env.BASE_URL}demo-v3/pomegranate-cutout.png`;
+const LAYOUTS=Object.keys(LAYOUT_LABEL) as PackLayoutV3[];
+const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
+// Markup comes from the app's own templates; every farm value in it is escaped by fillSurface.
+const Svg=({svg,className}:{svg:string;className:string})=><div className={className} aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>;
+
+export default function PackagingStepV3({product,onDesign}:{product:Product;onDesign:(svg:string)=>void}){
+ const profile=pomegranateDemoProfile;
+ const options=useMemo(()=>demoOptions(profile),[profile]);
+ const choices=useMemo(()=>formChoices(product),[product.name,product.category,product.quantity]);
+ const reason=formReason(product);
+ const [main,setMain]=useState<string|null>(null);
+ const [photoData,setPhotoData]=useState<string|null>(null);
+ const [form,setForm]=useState<PackForm>(()=>choices.find(c=>c.suggested)?.form??'bag');
+ const [pick,setPick]=useState(0);
+ const [layout,setLayout]=useState<PackLayoutV3>(options[0].layout);
+ const [fontSet,setFontSet]=useState(0);
+
+ // Main colour, read live from the cut-out's opaque pixels.
+ useEffect(()=>{let live=true;
+  readPixels(CUTOUT).then(({pixels})=>{if(live)setMain(mainColour(extractPalette(opaquePixels(pixels))));}).catch(()=>{});
+  fetch(CUTOUT).then(r=>r.blob()).then(toDataUrl).then(url=>{if(live)setPhotoData(url);}).catch(()=>{});
+  return ()=>{live=false;};
+ },[]);
+
+ const kind=surfaceFor(form);
+ const fill=(l:PackLayoutV3,fontsIndex:number)=>main?fillSurface(SURFACE_TEMPLATES[l][kind],surfaceValues({profile,product,main,fonts:options[fontsIndex].fonts})).svg:'';
+ const surface=useMemo(()=>fill(layout,fontSet),[main,kind,layout,fontSet,product]);
+ const cards=useMemo(()=>options.map((o,i)=>main?composeForm(FORM_TEMPLATES[form],form,i===pick?surface:fill(o.layout,i),CUTOUT):''),[main,form,pick,surface]);
+ // The chosen design, with the photo embedded, for the screens after this one.
+ useEffect(()=>{if(surface&&photoData)onDesign(composeForm(FORM_TEMPLATES[form],form,surface,photoData));},[surface,form,photoData]);
+ const choose=(i:number)=>{setPick(i);setLayout(options[i].layout);setFontSet(i);};
+ const source=options[0].why;
+
+ return <div className="pv3">
+  <section className="pv3-section" aria-labelledby="pv3-used"><h2 id="pv3-used">What we used</h2>
+   <div className="pv3-used">
+    <div className="pv3-used-photo"><img src={CUTOUT} alt={`${product.name} photo`}/><span className="pv3-chip" style={main?{background:main}:undefined}/><small>From your photo</small></div>
+    <div className="pv3-used-story"><p>{profile.farmName}</p>{source&&<blockquote>“{source.quote}”</blockquote>}{source&&<small>From {source.label.replace(/^Your\b/,'your')}</small>}</div>
+   </div>
+  </section>
+
+  <section className="pv3-section" aria-labelledby="pv3-form"><h2 id="pv3-form">Form</h2>
+   <div className="pv3-forms" role="radiogroup" aria-labelledby="pv3-form">
+    {choices.map(c=><button type="button" role="radio" key={c.form} aria-checked={form===c.form} disabled={!c.allowed} onClick={()=>setForm(c.form)}>
+     <span>{c.label}</span>{c.suggested&&reason&&<small>Suggested: {reason}</small>}{c.note&&<small>{c.note}</small>}
+    </button>)}
+   </div>
+  </section>
+
+  <section className="pv3-section" aria-labelledby="pv3-options"><h2 id="pv3-options">Options</h2>
+   <div className="pv3-options" role="radiogroup" aria-labelledby="pv3-options">
+    {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={pick===i} onClick={()=>choose(i)}>
+     {cards[i]?<Svg className="pv3-thumb" svg={cards[i]}/>:<span className="pv3-thumb"/>}
+     <span className="pv3-option-text"><span className="pv3-option-name">{o.theme}{o.recommended&&<em>Recommended</em>}</span>
+      {o.why&&<span className="pv3-quote">“{o.why.quote}”</span>}{o.why&&<small>{o.why.label}</small>}</span>
+    </button>)}
+   </div>
+  </section>
+
+  <section className="pv3-section" aria-labelledby="pv3-layout"><h2 id="pv3-layout">Layout</h2>
+   <div className="pv3-chips" role="radiogroup" aria-labelledby="pv3-layout">
+    {LAYOUTS.map(l=><button type="button" role="radio" key={l} aria-checked={layout===l} onClick={()=>setLayout(l)}>{LAYOUT_LABEL[l]}</button>)}
+   </div>
+  </section>
+
+  <section className="pv3-section" aria-labelledby="pv3-fonts"><h2 id="pv3-fonts">Fonts</h2>
+   <div className="pv3-chips pv3-chips-stack" role="radiogroup" aria-labelledby="pv3-fonts">
+    {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={fontSet===i} onClick={()=>setFontSet(i)}>{fontSetLabel(o.fonts)}</button>)}
+   </div>
+  </section>
+
+  <section className="pv3-section" aria-labelledby="pv3-flat"><h2 id="pv3-flat">{kind==='band'?'Flat band':'Flat sticker'}</h2>
+   {surface?<Svg className={`pv3-flat pv3-flat-${kind}`} svg={surface}/>:<div className={`pv3-flat pv3-flat-${kind}`}/>}
+  </section>
+ </div>;
+}
