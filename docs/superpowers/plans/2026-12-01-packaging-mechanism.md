@@ -280,22 +280,29 @@ Templates (exported from Figma file Xcn9gKZSL7In0cC561xYMM, page “Code templat
 - [ ] **Step 4: Run** `npm test` and `npx tsc --noEmit` — PASS.
 - [ ] **Step 5: Commit** `"Packaging v3: Figma template engine, form rule, recommended options"`
 
-### Task 10: Packaging step in the product flow
+### Task 10: Packaging step in the product flow (portfolio demo scope)
+
+Ziwen (2026-12-01): “这个只是为了作品集的示范，所以可以不用都改变，只要把包装的 mechanism 那里展现出来就好了。” So this task only replaces the “Your packaging” screen for the showcase pomegranate and makes the mechanism visible. Out of scope: background-removal dependency and live photo pipeline, saved-draft migration, `labelSvg` / print files / shop covers, other categories, other products. Task 7 is folded in here as far as the demo needs (no new photos).
 
 **Files:**
-- Create: `src/PackagingStepV3.tsx`, `src/packaging-v3.css`, `src/photoPipeline.ts`, `src/packFonts.ts`
-- Modify: `package.json` (`@imgly/background-removal`; `@fontsource/*` for every `THEME_STYLE` font), `shared/productFlow.ts` (`ProductDraft.pack`, `restoreProductWork`, `labelSvg`), `src/ProductFlowV2.tsx` (“Your packaging” screen)
-- Test: `tests/productFlow.test.ts` (extend)
+- Create: `src/PackagingStepV3.tsx`, `src/packaging-v3.css`, `src/packFonts.ts`, `public/demo-v3/pomegranate-cutout.png` (the existing cut-out of the portfolio stand-in photo)
+- Modify: `package.json` (`@fontsource/*` for the fonts the three demo options and the Layout/Fonts switches use), `src/ProductFlowV2.tsx` (“Your packaging” screen: when the product is the showcase pomegranate, render `PackagingStepV3`; everything else unchanged)
+- Test: `tests/packagingStepV3.test.ts` (pure helpers only)
 
 **Interfaces:**
-- Consumes: Task 9; `extractPalette`, `mainColour` (Task 1); `assessPhoto` (Task 2); `pickFarmLine` + `/api/farm-line` (Task 3, client sends the Authorization bearer as the branding client does; on any failure use `pickFarmLine`); brand kit (logo font, mark, signature).
-- `ProductDraft.pack?:{form:PackForm;layout:PackLayoutV3;theme:string;photo:'photo'|'plain'}`. `restoreProductWork`: invalid `pack` dropped; drafts without `pack` get defaults on opening the packaging step (recommended form, first option).
-- `runPhotoPipeline(dataUrl):Promise<{palette:Swatch[];cutout:string|null;check:PhotoCheck}>` — catch `RangeError` from `assessPhoto` → cutout null. Add the edge-touch check from the ledger finding: subject touching 3+ photo edges → fail with reason.
-- `PackagingStepV3` props `{product:ProductDraft;profile:FarmerProfile;brand:BrandKit;onChange:(pack)=>void}`: form chooser (allowed forms, recommended marked “Suggested for your product”), 3 option cards (form mockup thumbnail via `composeForm`, theme name, “From your story: “…””), then “Layout” (4) and “Fonts” (the 10 theme font sets) switches, and the flat print file below. Photo / colour-only switch with the automatic fallback reason. Accent = brand signature colour (`validFarmPalette` on the kit's `farmPalette` first).
-- `labelSvg` uses `fillSurface` for produce with `pack`; other categories keep the existing renderer.
+- Consumes: Task 9 (`formFor`, `surfaceFor`, `packOptions`, `fillSurface`, `composeForm`, `pomegranateDemoProfile`, templates); `extractPalette`, `mainColour` (Task 1) run live on the cut-out image in the browser (canvas pixels) to get the main colour; `contrastRatio`.
+- Demo inputs: profile = `pomegranateDemoProfile` (logo font Oleo Script, Sun mark, accent = darkened main), product = showcase pomegranate (“1 fruit”, ingredients Pomegranate, allergens as already in `showcaseProductInfo`), origin = profile location.
+- `PackagingStepV3` shows, top to bottom:
+  1. “What we used” row: the photo thumbnail with its extracted colour chip (“From your photo”), the farm name and the quoted source sentence of the recommended option (“From your story”).
+  2. Form: the four base forms as choices, the suggested one marked “Suggested: 1 firm fruit, about 10 cm” (reason string from the rule); tray disabled with “For 2 to 6 pieces”.
+  3. Three option cards (mockup thumbnail from `composeForm`, theme name, quoted source), first marked “Recommended”.
+  4. Layout (4) and Fonts (the 3 option font sets) switches applied to the chosen option.
+  5. The flat print surface (band or sticker) below.
+- Selection lives in component state (and is passed to the next screen only as the image for the preview, if the next screen needs one); nothing is persisted.
+- Helper exported for tests: `formReason(product):string`.
 
-- [ ] **Step 1: Write failing tests:** draft with invalid `pack` restores without it; draft with valid `pack` round-trips; `labelSvg` for a produce draft with `pack` contains `slot/fixed/origin` value from `profile.location`.
-- [ ] **Step 2: Run** `node --test tests/productFlow.test.ts` — FAIL.
+- [ ] **Step 1: Write failing tests:** `formReason` for the showcase pomegranate mentions 1 fruit; the three demo options in order are Orchard warmth, Made with care, Fresh from the farm.
+- [ ] **Step 2: Run** — FAIL.
 - [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm test`, `npx tsc --noEmit`, `npm run build` — PASS. Manual in `npm run dev`: add a Fruit product “Pomegranate”, “1 fruit”; cradle suggested; 3 options render; switch form, layout, fonts; missing allergens show the gap.
-- [ ] **Step 5: Commit** `"Packaging v3: packaging step with forms, layouts and theme fonts"`
+- [ ] **Step 4: Run** `npm test`, `npx tsc --noEmit`, `npm run build` — PASS. Manual in `npm run dev`: demo add-product reaches the new screen; switch form, option, layout, fonts; screenshots for Ziwen.
+- [ ] **Step 5: Commit** `"Packaging v3: demo packaging step shows the mechanism"`
