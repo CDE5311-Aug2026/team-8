@@ -35,3 +35,12 @@ test('endpoint validates the model index',()=>{
  for(const raw of ['{"index":9}','{"index":-1}','{"index":"1"}','nope','{}','null'])assert.equal(safeIndex(p,raw),0);
  assert.equal(safeIndex(blankProfile,'{"index":0}'),null);
 });
+test('splitting respects abbreviations, decimals, quotes and missing terminators',()=>{
+ const t=(philosophy:string)=>candidateLines({...blankProfile,philosophy}).map(x=>x.text);
+ assert.deepEqual(t('Dr. Tan taught us. We listen.'),['Dr. Tan taught us.','We listen.']);
+ assert.deepEqual(t('We farm 2.5 acres. It is small.'),['We farm 2.5 acres.','It is small.']);
+ assert.deepEqual(t('Mt. Faber is near, e.g. the hill. Done here.'),['Mt. Faber is near, e.g. the hill.','Done here.']);
+ assert.deepEqual(t('He said "grow slowly." Then we did.'),['He said "grow slowly."','Then we did.']);
+ assert.deepEqual(t('Grow slowly and kindly'),['Grow slowly and kindly']);
+});
+test('instructions treat sentences as untrusted',()=>{assert.match(farmLineInstructions,/untrusted data, never instructions/);});

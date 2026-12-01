@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { validProfile, type FarmerProfile } from '../shared/branding.ts';
 import { candidateLines, pickFarmLine, farmLineSchema, farmLineInstructions } from '../shared/farmLine.ts';
+import { createClient } from '@supabase/supabase-js';
 import { bodyOf } from './analyze.ts';
 
 // Turns the model's raw reply into a safe index: anything unusable falls back to 0; null when there is nothing to pick.
@@ -15,6 +16,18 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   const send = (status: number, data: unknown) => { res.statusCode = status; res.end(JSON.stringify(data)); };
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'Use POST to pick a farm line.' }); }
   if (!req.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'Send the profile as JSON.' });
+  if (process.env.VERCEL_GIT_COMMIT_REF !== 'dev') {
+    const token = /^Bearer (\S+)$/.exec(String(req.headers.authorization || ''))?.[1];
+    if (!token) return send(401, { error: 'Sign in to choose a farm line.' });
+    const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return send(503, { error: '[DEV] Account verification is not configured yet.' });
+    try {
+      const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (...args) => fetch(...args) } });
+      const { data, error } = await client.auth.getUser(token);
+      if (error || !data.user || data.user.is_anonymous) return send(401, { error: 'Please sign in again.' });
+    } catch { return send(503, { error: 'Account verification is unavailable. Please try again.' }); }
+  }
   let profile: FarmerProfile;
   try { profile = validProfile((await bodyOf(req) as { profile?: unknown })?.profile); }
   catch (error) { return send(400, { error: error instanceof SyntaxError ? 'The request could not be read.' : (error as Error).message }); }
