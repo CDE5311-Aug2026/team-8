@@ -127,7 +127,7 @@ test('every text and background pair passes 4.5 on all 8 surfaces, grey main inc
   }
  }
 });
-test('light is derived from main: a tint of the same colour, as little lightened as contrast allows',()=>{
+test('light is derived from main: a pale tint of the same colour, only ever lightened toward cream',()=>{
  const cream='#fbf6ea';
  for(const main of ['#808080','#f4e04d','#9ad1d4','#5a1018','#2f5d3a']){
   const c=packColours({main,accent:main});
@@ -138,6 +138,15 @@ test('light is derived from main: a tint of the same colour, as little lightened
   const ch=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
   ch(c.light).forEach((v,i)=>{const lo=Math.min(ch(c.main)[i],ch(cream)[i]),hi=Math.max(ch(c.main)[i],ch(cream)[i]);assert.ok(v>=lo-1&&v<=hi+1,`${main} channel ${i}`);});
  }
+ // Starts 85% toward cream: for the template main this lands near Figma's #F3DCD6.
+ const maroon=packColours({main:'#5a1018',accent:'#8f2926'}).light;
+ const ch2=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ ch2(maroon).forEach((v,i)=>assert.ok(Math.abs(v-ch2('#f3dcd6')[i])<=16,`${maroon} channel ${i}`));
+ assert.ok(contrastRatio('#5a1018',maroon)>=4.5);
+ // Never darker than the 85% start: every light is at least as close to cream as main mixed 85%.
+ for(const main of ['#808080','#f4e04d','#9ad1d4','#5a1018','#2f5d3a']){const c=packColours({main,accent:main});
+  const lum=(h:string)=>ch2(h).reduce((a,b)=>a+b,0);const start=ch2(c.main).map((v,i)=>v+(ch2('#fbf6ea')[i]-v)*.85);
+  assert.ok(lum(c.light)>=start.reduce((a,b)=>a+b,0)-3,`${main} ${c.light}`);}
  // A grey main darkened only just past 4.5 on cream still gets a passing light (cream itself if need be).
  const grey=packColours({main:'#808080',accent:'#808080'});
  assert.ok(contrastRatio(grey.main,grey.light)>=4.5,grey.light);

@@ -42,13 +42,16 @@ function fromHsl(h:number,s:number,l:number){const c=(1-Math.abs(2*l-1))*s,x=c*(
  const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+[r,g,b].map(v=>hex2((v+m)*255)).join('');}
 const mix=(a:string,b:string,t:number)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>hex2(v+(y[i]-v)*t)).join('');};
 function darkenUntil(hex:string,ok:(c:string)=>boolean){if(ok(hex))return hex;const {h,s,l}=toHsl(hex);for(let L=l;L>0;L-=.01){const c=fromHsl(h,s,L);if(ok(c))return c;}return fromHsl(h,s,0);}
-// main carries cream text; accent is text on cream; light is main mixed toward cream until main text reads on it.
+export const LIGHT_MIX=.85;
+// main carries cream text; accent is text on cream; light is a pale tint of main that main text reads on.
 export function packColours(c:{main:string;accent:string}){
  const main=darkenUntil(c.main.toLowerCase(),x=>contrastRatio(PACK_CREAM,x)>=4.5);
  const accent=darkenUntil(c.accent.toLowerCase(),x=>contrastRatio(x,PACK_CREAM)>=4.5);
- // Integer steps so the last step is exactly cream, which passes because main was darkened against cream.
- let light=main;
- for(let i=1;i<=20&&contrastRatio(main,light)<4.5;i++)light=i===20?PACK_CREAM:mix(main,PACK_CREAM,i/20);
+ // Integer steps so the last step is exactly cream, which always passes because main was darkened against cream
+ // (so the brief's 'darken main if cream fails' case cannot arise).
+ // Start at main mixed 85% toward cream (close to Figma's #F3DCD6 for #5A1018); only ever move further toward cream.
+ const start=mix(main,PACK_CREAM,LIGHT_MIX);let light=start;
+ for(let i=1;i<=20&&contrastRatio(main,light)<4.5;i++)light=i===20?PACK_CREAM:mix(start,PACK_CREAM,i/20);
  return {main,accent,light};
 }
 
