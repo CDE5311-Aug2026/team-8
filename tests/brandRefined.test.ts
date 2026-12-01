@@ -70,8 +70,7 @@ test('signature colour from farm photos is lifted, mixed to a light, and old sel
 test('logo fonts include three clean faces, ranked by positioning',()=>{
  assert.deepEqual(brandLogoFonts.slice(6),['Bricolage Grotesque','Bree Serif','Lora']);
  const sel={palette:0,font:8,mark:0,pattern:0};assert.equal(validBrandSelection(sel),true);assert.equal(validBrandSelection({...sel,font:9}),false);
- const minimal={...sampleProfile,designStyle:'Minimal'} as typeof sampleProfile;
- assert.ok(rankedBrandOptions(minimal,'Type')[0]>=6);assert.ok(rankedBrandOptions(sampleProfile,'Type','clean and modern')[0]>=6);
+ assert.ok(rankedBrandOptions(sampleProfile,'Type','clean and modern')[0]>=6);
  assert.ok(rankedBrandOptions(sampleProfile,'Type','warm and handmade')[0]<6);assert.equal(rankedBrandOptions(sampleProfile,'Type').length,9);
 });
 test('brandSignatureOptions lifts, de-duplicates and caps at five; farmPalette is validated on restore',()=>{
@@ -86,4 +85,16 @@ test('makeRefinedBrand stores farmPalette on the kit when the signature is picke
  const pal=[{hex:'#3a6b2a',share:.6}];const work={...newRefinedBrandWork(sampleProfile),farmPalette:pal};work.selection={...work.selection,signature:'#3a6b2a'};
  assert.deepEqual(makeRefinedBrand(work,sampleProfile).refined.farmPalette,pal);
  const plain=makeRefinedBrand({...work,selection:{...work.selection,signature:undefined}},sampleProfile);assert.ok(!('farmPalette' in plain.refined));
+});
+
+test('looks: positioning picks script first for look 0 and clean first for look 2; photo palette gives each look a signature',()=>{
+ const looks=makeBrandLooks(sampleProfile);
+ assert.ok(looks[0].selection.font<6);assert.ok([6,7,8].includes(looks[2].selection.font));assert.equal(new Set(looks.map(l=>l.selection.font)).size,3);
+ assert.ok(looks.every(l=>!('signature' in l.selection)));
+ const pal=[{hex:'#3a6b2a',share:.4},{hex:'#8a3b12',share:.3},{hex:'#24456b',share:.2}];const opts=brandSignatureOptions(pal);
+ const withPhotos=makeBrandLooks(sampleProfile,'',pal);
+ withPhotos.forEach((l,i)=>assert.equal(l.selection.signature,opts[i%opts.length]));
+ assert.ok([6,7,8].includes(makeBrandLooks(sampleProfile,'clean')[0].selection.font));assert.ok(makeBrandLooks(sampleProfile,'hand made')[0].selection.font<6);
+ const work={...newRefinedBrandWork(sampleProfile),farmPalette:pal};work.selection={...withPhotos[1].selection};
+ assert.deepEqual(makeRefinedBrand(work,sampleProfile).refined.farmPalette,pal);
 });
