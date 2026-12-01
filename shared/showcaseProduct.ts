@@ -11,3 +11,10 @@ export const showcaseProductPrice='5.00';
 export const showcasePackaging:SamplePackaging={kind:'carton',name:'Pomegranate box',material:'Kraft paperboard box with a cream botanical label',closure:'Tuck-top lid',image:'/sample-packaging/pomegranate.png',fill:'#8d263c',labelWidthMm:90,labelHeightMm:90};
 export function isShowcaseProduct(product:{showcase?:string}){return product.showcase==='pomegranate';}
 export function showcaseListingPhotos(photo?:string){return [{url:showcasePackaging.image,name:'Cover'},...(photo&&photo!==showcasePackaging.image?[{url:photo,name:'Your photo'}]:[])];}
+
+// The design the farmer chose on the packaging step, kept small (the SVG surface, no photo and no fonts) so it saves with the product.
+export type ShowcaseDesign={form:'cradle'|'bag'|'tray'|'box';kind:'band'|'sticker';surface:string};
+export function validShowcaseDesign(value:unknown):value is ShowcaseDesign{
+ if(!value||typeof value!=='object')return false;const d=value as Record<string,unknown>;
+ return ['cradle','bag','tray','box'].includes(d.form as string)&&['band','sticker'].includes(d.kind as string)&&typeof d.surface==='string'&&d.surface.length<=150000&&/^<svg\b/.test(d.surface)&&!/<script/i.test(d.surface);
+}

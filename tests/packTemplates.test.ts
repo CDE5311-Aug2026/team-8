@@ -212,3 +212,10 @@ test('spec F: the pack colour is the photo colour darkened to a design target, k
  // The live photo colour of the demo pomegranate is far darker on the pack than in the photo.
  assert.ok(contrastRatio(PACK_CREAM,packColours({main:'#b0423f',accent:'#b0423f'}).main)>=10);
 });
+
+test('packColours never returns pure black or pure white, whatever the input',()=>{
+ for(const main of ['#000000','#ffffff','#010101','#fefefe','#808080']){
+  const c=packColours({main,accent:main});
+  for(const v of [c.main,c.accent,c.light])assert.ok(v!=='#000000'&&v!=='#ffffff',`${main} gave ${v}`);
+ }
+});

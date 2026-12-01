@@ -13,8 +13,9 @@ import './packaging-v3.css';
 
 type Product={name:string;category:string;quantity:string;ingredients:string;allergens:string};
 const CUTOUT=`${import.meta.env.BASE_URL}demo-v3/pomegranate-cutout.png`;
+export const PACK_CUTOUT=CUTOUT;
 const LAYOUTS=Object.keys(LAYOUT_LABEL) as PackLayoutV3[];
-const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
+export const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 // Markup comes from the app's own templates; every farm value in it is escaped by fillSurface.
 const Svg=({svg,className}:{svg:string;className:string})=><div className={className} aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>;
 // Option mockups fill the card's width and crop the empty backdrop above and below the form.

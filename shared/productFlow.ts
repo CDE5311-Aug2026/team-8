@@ -1,13 +1,14 @@
 import {renderLabelSvg} from './renderLabelSvg.ts';
 import {botanicalMotif,labelTheme,validDesignTweaks,validLabelTemplate,type DesignTweaks,type LabelTemplate} from './labelTemplates.ts';
 import {samplePackagingFor} from './samplePackaging.ts';
+import type {ShowcaseDesign} from './showcaseProduct.ts';
 import type {SamplePackaging} from './samplePackaging.ts';
 import type {ListingContent} from './publishing.ts';
 import {allergenStatement,validAllergenSelection,type AllergenSelection} from './productFields.ts';
 import {canAddProduct,signature,validConcept,type BrandKit,type FarmerProfile} from './branding.ts';
 import {fieldNames,validateAnalysis,type Analysis,type FieldName} from './analysis.ts';
 type ProductInfo=Record<FieldName,string>;
-export type ProductDraft=ProductInfo&{labelTemplate?:LabelTemplate;designTweaks?:DesignTweaks;samplePackaging?:SamplePackaging;id?:string;createdAt?:string;packagingComplete?:boolean;photos?:string[];listing?:ListingContent;photo:string;price:string;currency?:'SGD';story:string;live:boolean;sample?:boolean;showcase?:'pomegranate';ingredientInput?:string;ingredientsNotApplicable?:boolean;allergenDetails?:AllergenSelection;brandIdentity?:BrandKit;v2PackagingTheme?:number;packagingMode?:'photo'|'3d'};
+export type ProductDraft=ProductInfo&{labelTemplate?:LabelTemplate;designTweaks?:DesignTweaks;samplePackaging?:SamplePackaging;id?:string;createdAt?:string;packagingComplete?:boolean;photos?:string[];listing?:ListingContent;photo:string;price:string;currency?:'SGD';story:string;live:boolean;sample?:boolean;showcase?:'pomegranate';showcaseDesign?:ShowcaseDesign;ingredientInput?:string;ingredientsNotApplicable?:boolean;allergenDetails?:AllergenSelection;brandIdentity?:BrandKit;v2PackagingTheme?:number;packagingMode?:'photo'|'3d'};
 export const productWorkKey='farmily-product-work';
 export function restoreProductWork(value:unknown,profile:FarmerProfile){
  if(!value||typeof value!=='object')return null;

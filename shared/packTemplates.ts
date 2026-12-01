@@ -42,17 +42,19 @@ function toHsl(hex:string){const [r,g,b]=rgb(hex).map(v=>v/255);const max=Math.m
 function fromHsl(h:number,s:number,l:number){const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
  const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+[r,g,b].map(v=>hex2((v+m)*255)).join('');}
 const mix=(a:string,b:string,t:number)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>hex2(v+(y[i]-v)*t)).join('');};
-function darkenUntil(hex:string,ok:(c:string)=>boolean){if(ok(hex))return hex;const {h,s,l}=toHsl(hex);for(let L=l;L>0;L-=.01){const c=fromHsl(h,s,L);if(ok(c))return c;}return fromHsl(h,s,0);}
+function darkenUntil(hex:string,ok:(c:string)=>boolean){if(ok(hex))return hex;const {h,s,l}=toHsl(hex);for(let L=l;L>0;L-=.01){const c=fromHsl(h,s,L);if(ok(c))return c;}return fromHsl(h,s,.04);}
 export const LIGHT_MIX=.85;
 export const MAIN_MAX_L=.22,ACCENT_MAX_L=.36;
+// Floor so a black input never gives pure #000000 (the contrast search below only darkens from here).
+const MIN_L=.08;
 // main carries cream text; accent is text on cream; light is a pale tint of main that main text reads on.
 export function packColours(c:{main:string;accent:string}){
  // Spec F: the pack colour is the photo's main colour darkened, so the fruit photo stands out against it.
  // Keep the photo's hue, apply the saturation floor, cap lightness (Figma's #5A1018 is about 21%).
  const base=toHsl(c.main.toLowerCase()),hue=base.s<.02?DEFAULT_HUE:base.h,sat=Math.max(base.s,SATURATION_FLOOR);
- const main=darkenUntil(fromHsl(hue,sat,Math.min(base.l,MAIN_MAX_L)),x=>contrastRatio(PACK_CREAM,x)>=4.5);
+ const main=darkenUntil(fromHsl(hue,sat,Math.max(MIN_L,Math.min(base.l,MAIN_MAX_L))),x=>contrastRatio(PACK_CREAM,x)>=4.5);
  // Accent: same hue and saturation, a little lighter than main; darkened further only if it fails on cream.
- const accent=darkenUntil(fromHsl(hue,sat,Math.min(toHsl(c.accent.toLowerCase()).l,ACCENT_MAX_L)),x=>contrastRatio(x,PACK_CREAM)>=4.5);
+ const accent=darkenUntil(fromHsl(hue,sat,Math.max(MIN_L,Math.min(toHsl(c.accent.toLowerCase()).l,ACCENT_MAX_L))),x=>contrastRatio(x,PACK_CREAM)>=4.5);
  // Integer steps so the last step is exactly cream, which always passes because main was darkened against cream
  // (so the brief's 'darken main if cream fails' case cannot arise).
  // Start at main mixed 85% toward cream (close to Figma's #F3DCD6 for #5A1018); only ever move further toward cream.
