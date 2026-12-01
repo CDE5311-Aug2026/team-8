@@ -46,3 +46,17 @@ export function farmBrandPrompts(profile:FarmerProfile,tab?:BrandTab){
  const fallback=tab==='Type'?'Make our farm name easier to read':tab==='Logo'?'A simpler mark for our farm':tab==='Pattern'?'Let our products stand out':'Reflect our farm story';
  return [...new Set([...contextual,fallback,'Reflect our farm philosophy'])].slice(0,3);
 }
+export const farmThemeNames=themes.map(theme=>theme.name);
+// Sentences as `matches` splits them; growing practices are separate items, so each one is quoted on its own.
+function sentences(label:string,text:string){return (label==='Your growing practices'?text.split(/,\s*/):text.split(/[.!?;\n]+/)).map(s=>s.trim()).filter(Boolean);}
+export function farmThemeRanking(profile:FarmerProfile):{name:string;score:number;evidence:{label:string;text:string}}[]{
+ const items=evidence(profile);
+ return themes.map((theme,order)=>{
+  const hits=items.filter(item=>matches(theme,item.text));
+  const best=[...hits].sort((a,b)=>b.weight-a.weight)[0];
+  return {name:theme.name,order,score:hits.reduce((sum,item)=>sum+item.weight,0),grows:hits.some(item=>item.label==='What you grow'),
+   evidence:best?{label:best.label,text:sentences(best.label,best.text).find(sentence=>matches(theme,sentence))??best.text.trim()}:null};
+ }).filter(item=>item.score>0&&item.evidence)
+  .sort((a,b)=>b.score-a.score||Number(b.grows)-Number(a.grows)||a.order-b.order)
+  .map(({name,score,evidence})=>({name,score,evidence:evidence!}));
+}

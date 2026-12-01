@@ -1,0 +1,164 @@
+import {contrastRatio} from './brandRefined.ts';
+import {MISSING,PACK_CREAM} from './packaging.ts';
+import {escapeXml} from './svgText.ts';
+
+// Fills the Figma-exported templates in shared/templates. The templates are the design; this only puts
+// the farm's values into their slots, keeps text inside the measured boxes and keeps contrast readable.
+export type PackForm='cradle'|'bag'|'tray'|'box';
+export type PackLayoutV3='full'|'stamp'|'split'|'type';
+export type PackFonts={name:string;nameWeight:number;body:string;line?:string;lineStyle?:'italic'};
+export type SurfaceValues={farmName:string;logoFont:string;markSvg:string;name:string;quantity:string;line:string|null;lineBy:string|null;
+ fixed:{quantity:string;ingredients:string;allergens:string;origin:string};colours:{main:string;accent:string;light:string};fonts:PackFonts};
+export type Measure=(text:string,font:string,size:number,weight:number)=>number;
+
+export const NAME_MIN={band:40,sticker:32} as const;
+// Rough advance width per character in em; heavy display weights run wider.
+export const measureText:Measure=(text,_font,size,weight)=>text.length*size*(weight>=700?.6:weight>=600?.55:.5);
+
+// Boxes measured from the SVGs. Band front segment is 427–853 (name box 426 − 2×32); sticker boxes are 400 − 2×32.
+// `centre` = the x the front is centred on (null for the left-aligned type layout); `column` = label value column width.
+type Box={kind:'band'|'sticker';name:number;line:number;column:number;centre:number|null;lineCentre:number|null;mark:{x:number;y:number;size:number};logoGap:number};
+const BAND:Box={kind:'band',name:362,line:363,column:176,centre:640,lineCentre:null,mark:{x:543,y:30,size:23.4},logoGap:7.6};
+const STICKER:Box={kind:'sticker',name:336,line:336,column:152,centre:200,lineCentre:200,mark:{x:118,y:37,size:19.8},logoGap:6.2};
+export const TEMPLATE_BOXES:Record<string,Box>={
+ 'surface/full/band':BAND,'surface/stamp/band':BAND,'surface/split/band':BAND,
+ 'surface/type/band':{kind:'band',name:679,line:0,column:176,centre:null,lineCentre:null,mark:{x:32,y:25,size:19.8},logoGap:6.2}, // name runs up to the quantity at x 721
+ 'surface/full/sticker':STICKER,'surface/stamp/sticker':STICKER,'surface/split/sticker':STICKER,
+ 'surface/type/sticker':{kind:'sticker',name:336,line:0,column:152,centre:null,lineCentre:null,mark:{x:32,y:33,size:18},logoGap:6},
+};
+const BAND_FRONT={x:427,y:0,w:426,h:180};
+
+// ---- Colour ---------------------------------------------------------------
+const hex2=(n:number)=>Math.round(Math.min(255,Math.max(0,n))).toString(16).padStart(2,'0');
+const rgb=(hex:string)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+function toHsl(hex:string){const [r,g,b]=rgb(hex).map(v=>v/255);const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2,d=max-min;
+ if(!d)return {h:0,s:0,l};const s=d/(1-Math.abs(2*l-1));const h=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4;return {h:(h*60+360)%360,s,l};}
+function fromHsl(h:number,s:number,l:number){const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+ const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+[r,g,b].map(v=>hex2((v+m)*255)).join('');}
+const mix=(a:string,b:string,t:number)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>hex2(v+(y[i]-v)*t)).join('');};
+function darkenUntil(hex:string,ok:(c:string)=>boolean){if(ok(hex))return hex;const {h,s,l}=toHsl(hex);for(let L=l;L>0;L-=.01){const c=fromHsl(h,s,L);if(ok(c))return c;}return fromHsl(h,s,0);}
+// main carries cream text; accent is text on cream; light is a tint main text sits on.
+export function packColours(c:{main:string;accent:string;light:string}){
+ const main=darkenUntil(c.main.toLowerCase(),x=>contrastRatio(PACK_CREAM,x)>=4.5);
+ const accent=darkenUntil(c.accent.toLowerCase(),x=>contrastRatio(x,PACK_CREAM)>=4.5);
+ let light=c.light.toLowerCase();
+ for(let t=.05;contrastRatio(main,light)<4.5&&t<=1;t+=.05)light=mix(c.light.toLowerCase(),PACK_CREAM,t);
+ return {main,accent,light};
+}
+
+// ---- SVG string helpers ----------------------------------------------------
+const attr=(attrs:string,name:string)=>attrs.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+const num=(attrs:string,name:string)=>Number(attr(attrs,name)??0);
+function setAttr(attrs:string,name:string,value:string){const re=new RegExp(`\\s${name}="[^"]*"`);const pair=` ${name}="${escapeXml(value)}"`;return re.test(attrs)?attrs.replace(re,pair):attrs+pair;}
+const removeAttr=(attrs:string,name:string)=>attrs.replace(new RegExp(`\\s${name}="[^"]*"`),'');
+const r1=(n:number)=>String(Math.round(n*1000)/1000);
+function wrap(text:string,width:number,fits:(line:string)=>boolean){
+ const lines:string[]=[];let cur='';
+ for(const word of text.trim().split(/\s+/).filter(Boolean)){const next=cur?`${cur} ${word}`:word;if(!cur||fits(next))cur=next;else{lines.push(cur);cur=word;}}
+ return cur?[...lines,cur]:lines;
+}
+
+export function fillSurface(svg:string,v:SurfaceValues,measure:Measure=measureText):{svg:string;nameTruncated:boolean;missing:string[]}{
+ const id=svg.match(/<g id="(surface\/[a-z]+\/(?:band|sticker))"/)?.[1];
+ const box=id&&TEMPLATE_BOXES[id];
+ if(!box)throw new Error(`Unknown packaging template ${id}`);
+ const c=packColours(v.colours);
+ const remap:Record<string,string>={'#5A1018':c.main,'#8F2926':c.accent,'#F3DCD6':c.light};
+ let out=svg.replace(/#(?:5A1018|8F2926|F3DCD6)\b/gi,m=>remap[m.toUpperCase()]);
+
+ const missing:string[]=[];
+ const fixed=Object.fromEntries((['quantity','ingredients','allergens','origin'] as const).map(key=>{
+  const value=v.fixed[key].trim();if(!value||value===MISSING){missing.push(key);return [key,MISSING];}return [key,value];
+ })) as Record<keyof SurfaceValues['fixed'],string>;
+ const body=v.fonts.body,lineFont=v.fonts.line??body;
+ let nameTruncated=false,logoAt:{x:number;width:number}|null=null;
+
+ out=out.replace(/<text id="([^"]+)"([^>]*)>([\s\S]*?)<\/text>/g,(whole,slot:string,attrs:string,inner:string)=>{
+  const first=inner.match(/<tspan x="([^"]+)" y="([^"]+)"/);
+  const x=Number(first?.[1]??0),y=Number(first?.[2]??0);
+  const ys=[...inner.matchAll(/<tspan [^>]*y="([^"]+)"/g)].map(m=>Number(m[1]));
+  const size=num(attrs,'font-size'),weight=num(attrs,'font-weight')||400;
+  const lh=ys.length>1?ys[1]-ys[0]:Math.round(size*4/3);
+  const emit=(a:string,lines:string[],at=x,anchor=false)=>`<text id="${slot}"${anchor?setAttr(a,'text-anchor','middle'):a}>${lines.map((line,k)=>`<tspan x="${r1(at)}" y="${r1(y+k*lh)}">${escapeXml(line)}</tspan>`).join('')}</text>`;
+  const wrapped=(a:string,text:string,width:number,font:string)=>wrap(text,width,line=>measure(line,font,size,weight)<=width);
+
+  if(slot==='slot/name'){
+   const font=v.fonts.name,w=v.fonts.nameWeight,fit=(t:string,s:number)=>measure(t,font,s,w)<=box.name;
+   let s=size;while(s>NAME_MIN[box.kind]&&!fit(v.name,s))s--;
+   let shown=v.name;
+   if(!fit(shown,s)){nameTruncated=true;let n=v.name.length;while(n>1&&!fit(v.name.slice(0,n).trimEnd()+'…',s))n--;shown=v.name.slice(0,n).trimEnd()+'…';}
+   const a=setAttr(setAttr(setAttr(attrs,'font-family',font),'font-weight',String(w)),'font-size',String(s));
+   return emit(a,[shown],box.centre??x,box.centre!==null);
+  }
+  if(slot==='slot/logo'){
+   const width=measure(v.farmName,v.logoFont,size,weight);
+   const markX=box.centre===null?box.mark.x:box.centre-(box.mark.size+box.logoGap+width)/2;
+   logoAt={x:markX,width};
+   return emit(setAttr(attrs,'font-family',v.logoFont),[v.farmName],box.centre===null?x:markX+box.mark.size+box.logoGap);
+  }
+  if(slot==='slot/line'){
+   if(v.line===null)return '';
+   const a=v.fonts.lineStyle?setAttr(setAttr(attrs,'font-family',lineFont),'font-style',v.fonts.lineStyle):setAttr(attrs,'font-family',lineFont);
+   const quoted=/^[“"]/.test(v.line.trim())?v.line.trim():`“${v.line.trim()}”`;
+   return emit(a,wrapped(a,quoted,box.line,lineFont),box.lineCentre??x,box.lineCentre!==null);
+  }
+  if(slot==='slot/line/by'){
+   if(v.line===null||v.lineBy===null)return '';
+   return emit(setAttr(attrs,'font-family',body),[v.lineBy]);
+  }
+  if(slot==='slot/fixed/quantity'){
+   const a=setAttr(attrs,'font-family',body);
+   return emit(a,[v.quantity.trim()||fixed.quantity],box.centre??x,box.centre!==null);
+  }
+  const value=slot==='slot/fixed/quantity_2'?fixed.quantity:slot.startsWith('slot/fixed/')?fixed[slot.slice(11) as keyof typeof fixed]:undefined;
+  if(value!==undefined){const a=setAttr(attrs,'font-family',body);return emit(a,wrapped(a,value,box.column,body));}
+  if(slot.startsWith('label/'))return `<text id="${slot}"${setAttr(attrs,'font-family',body)}>${inner}</text>`;
+  return whole;
+ });
+
+ // Mark: the farm's 22×22 mark scaled into the template's mark box, stroked in the template's mark colour.
+ out=out.replace(/<g id="brand\/mark"([^>]*)>([\s\S]*?<\/g>)\s*<\/g>/,(_m,attrs:string,inner:string)=>{
+  const stroke=inner.match(/stroke="(#[0-9a-fA-F]{6})"/)?.[1]??c.main;
+  const at=logoAt as {x:number}|null;
+  const k=box.mark.size/22,mx=at?at.x:box.mark.x;
+  return `<g id="brand/mark"${removeAttr(attrs,'clip-path')}><g transform="translate(${r1(mx)} ${r1(box.mark.y)}) scale(${r1(k)})" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${v.markSvg}</g></g>`;
+ });
+ return {svg:out,nameTruncated,missing};
+}
+
+// ---- Forms ----------------------------------------------------------------
+// Bounding box of an absolute M/L/H/V/C/Z path (Figma's export), sampling curves.
+function pathBox(d:string){
+ const tokens=d.match(/[MLHVCZ]|-?\d*\.?\d+(?:e-?\d+)?/gi)??[];
+ const xs:number[]=[],ys:number[]=[];let i=0,cmd='',cx=0,cy=0;
+ const take=()=>Number(tokens[i++]);
+ const add=(x:number,y:number)=>{xs.push(x);ys.push(y);cx=x;cy=y;};
+ while(i<tokens.length){
+  if(/[A-Z]/i.test(tokens[i]))cmd=tokens[i++].toUpperCase();
+  if(cmd==='Z')continue;
+  if(cmd==='M'||cmd==='L')add(take(),take());
+  else if(cmd==='H')add(take(),cy);
+  else if(cmd==='V')add(cx,take());
+  else if(cmd==='C'){const [x0,y0]=[cx,cy],p=[take(),take(),take(),take(),take(),take()];
+   for(let t=.05;t<=1.0001;t+=.05){const u=1-t;add(u*u*u*x0+3*u*u*t*p[0]+3*u*t*t*p[2]+t*t*t*p[4],u*u*u*y0+3*u*u*t*p[1]+3*u*t*t*p[3]+t*t*t*p[5]);}}
+  else i++;
+ }
+ const x=Math.min(...xs),y=Math.min(...ys);return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};
+}
+
+export function composeForm(formSvg:string,form:PackForm,surfaceSvg:string,photo:string|null):string{
+ const inner=surfaceSvg.replace(/^[\s\S]*?<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
+ const viewBox=surfaceSvg.match(/<svg[^>]*viewBox="([^"]+)"/)?.[1]??'0 0 400 440';
+ const background=surfaceSvg.match(/<rect width="[\d.]+" height="[\d.]+" fill="(#[0-9a-fA-F]{6})"/)?.[1]??PACK_CREAM;
+ let out=formSvg.replace(/<rect id="slot\/surface"([^>]*)\/>/,(_m,a:string)=>
+  `<svg id="slot/surface" x="${num(a,'x')}" y="${num(a,'y')}" width="${num(a,'width')}" height="${num(a,'height')}" viewBox="${viewBox}">${inner}</svg>`);
+ out=out.replace(/<path id="slot\/surface"([^>]*)\/>/,(_m,a:string)=>{
+  // The band's front segment, fitted inside the curved path's box; the rest of the clip shows the band colour.
+  const d=attr(a,'d')??'',b=pathBox(d),f=BAND_FRONT,k=Math.min(b.w/f.w,b.h/f.h);
+  const w=f.w*k,h=f.h*k,clip=`surface-clip-${form}`;
+  return `<defs><clipPath id="${clip}"><path d="${d}"/></clipPath></defs><g id="slot/surface" clip-path="url(#${clip})"><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="${background}"/>`
+   +`<svg x="${r1(b.x+(b.w-w)/2)}" y="${r1(b.y+(b.h-h)/2)}" width="${r1(w)}" height="${r1(h)}" viewBox="${f.x} ${f.y} ${f.w} ${f.h}">${inner}</svg></g>`;
+ });
+ return out.replace(/<rect id="slot\/photo(?:-\d+)?"([^>]*)\/>/g,(_m,a:string)=>photo===null?'':
+  `<image href="${escapeXml(photo)}" x="${num(a,'x')}" y="${num(a,'y')}" width="${num(a,'width')}" height="${num(a,'height')}" preserveAspectRatio="xMidYMid meet"/>`);
+}
