@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleProfile,signature,validConcept} from '../shared/branding.ts';
-import {brandReason,brandReasonParts,brandLogoFonts,brandMarks,brandPalettes,brandPatterns,contrastRatio,isRefinedBrand,makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,rankedBrandOptions,readableBrandInk,refinedBrandKey,restoreRefinedBrandWork,validBrandSelection,brandSignatureOptions,brandColours} from '../shared/brandRefined.ts';
+import {brandReason,brandReasonParts,brandLogoFonts,brandMarks,brandPalettes,brandPatterns,contrastRatio,isRefinedBrand,makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,rankedBrandOptions,readableBrandInk,refinedBrandKey,restoreRefinedBrandWork,validBrandSelection,brandSignatureOptions,brandColours,applyFarmPalette,withPreset} from '../shared/brandRefined.ts';
+import {liftSaturation} from '../shared/packColour.ts';
 import {workspaceKey,workspaceKeys} from '../shared/access.ts';
 import {farmBrandPrompts} from '../shared/brandFarmContext.ts';
 
@@ -75,7 +76,7 @@ test('logo fonts include three clean faces, ranked by positioning',()=>{
 });
 test('brandSignatureOptions lifts, de-duplicates and caps at five; farmPalette is validated on restore',()=>{
  const pal=[{hex:'#7a7a7a',share:.3},{hex:'#7b7b7b',share:.2},{hex:'#3a6b2a',share:.2},{hex:'#8a3b12',share:.1},{hex:'#24456b',share:.1},{hex:'#e9b949',share:.05},{hex:'#6a2a6a',share:.05}];
- const opts=brandSignatureOptions(pal);assert.ok(opts.length>=2&&opts.length<=5);assert.equal(new Set(opts).size,opts.length);assert.ok(opts.every(h=>/^#[0-9a-f]{6}$/.test(h)));
+ const opts=brandSignatureOptions(pal);assert.equal(opts.length,5);assert.ok(!opts.includes(liftSaturation('#7b7b7b'))||opts.filter(h=>h===liftSaturation('#7b7b7b')).length===1);assert.equal(opts[0],liftSaturation('#7a7a7a'));assert.ok(opts.includes(liftSaturation('#3a6b2a')));assert.equal(new Set(opts).size,opts.length);assert.ok(opts.every(h=>/^#[0-9a-f]{6}$/.test(h)));
  assert.deepEqual(brandSignatureOptions([]),[]);
  const work=newRefinedBrandWork(sampleProfile);
  assert.deepEqual(restoreRefinedBrandWork({...work,farmPalette:pal.slice(0,2)},sampleProfile)!.farmPalette,pal.slice(0,2));
@@ -97,4 +98,17 @@ test('looks: positioning picks script first for look 0 and clean first for look 
  assert.ok([6,7,8].includes(makeBrandLooks(sampleProfile,'clean')[0].selection.font));assert.ok(makeBrandLooks(sampleProfile,'hand made')[0].selection.font<6);
  const work={...newRefinedBrandWork(sampleProfile),farmPalette:pal};work.selection={...withPhotos[1].selection};
  assert.deepEqual(makeRefinedBrand(work,sampleProfile).refined.farmPalette,pal);
+});
+
+test('applyFarmPalette: only the looks stage gets signatures; other stages and presets keep old behaviour',()=>{
+ const pal=[{hex:'#3a6b2a',share:.6},{hex:'#8a3b12',share:.4}];
+ const base=newRefinedBrandWork(sampleProfile);
+ const looks=applyFarmPalette({...base,stage:'looks'},sampleProfile,pal);
+ assert.deepEqual(looks.farmPalette,pal);assert.ok(looks.looks.every(l=>l.selection.signature));assert.equal(looks.selection.signature,looks.looks[looks.selected].selection.signature);
+ for(const stage of ['tune','kit'] as const){const w={...base,stage};const out=applyFarmPalette(w,sampleProfile,pal);assert.deepEqual(out.selection,w.selection);assert.ok(!('signature' in out.selection));assert.deepEqual(out.farmPalette,pal);}
+ assert.equal(applyFarmPalette(looks,sampleProfile,[{hex:'#111111',share:1}]),looks);
+ const picked={palette:1,font:0,mark:0,pattern:0,signature:'#3a6b2a'};
+ assert.deepEqual(withPreset(picked,3),{palette:3,font:0,mark:0,pattern:0});
+ assert.ok(brandLookReason(sampleProfile,picked,0,'warmer').includes('Your colour'));
+ assert.ok(makeRefinedBrand({...base,selection:picked},sampleProfile).concept.id.endsWith('-3a6b2a'));
 });

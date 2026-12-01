@@ -40,6 +40,13 @@ export function brandSignatureOptions(farmPalette:Swatch[]):string[]{
  return out;
 }
 export function validFarmPalette(value:unknown):value is Swatch[]{return Array.isArray(value)&&value.length<=8&&value.every(w=>!!w&&typeof w==='object'&&typeof (w as Swatch).hex==='string'&&/^#[0-9a-f]{6}$/i.test((w as Swatch).hex)&&typeof (w as Swatch).share==='number'&&(w as Swatch).share>=0&&(w as Swatch).share<=1);}
+export function withPreset(selection:BrandSelection,palette:number):BrandSelection{const {signature:_drop,...rest}=selection;return {...rest,palette};}
+// Applies a finished photo-palette extraction. Only the 'looks' stage gets photo signatures; later stages keep their selection so saved work restores unchanged.
+export function applyFarmPalette(work:RefinedBrandWork,profile:FarmerProfile,swatches:Swatch[]):RefinedBrandWork{
+ if(work.farmPalette||!swatches.length)return work;
+ const looks=makeBrandLooks(profile,work.directionRequest,swatches);
+ return {...work,farmPalette:swatches,looks,selection:work.stage==='looks'?{...looks[work.selected].selection}:work.selection};
+}
 export function isRefinedBrand(brand:BrandKit|null|undefined):brand is RefinedBrandKit{const candidate=brand as RefinedBrandKit|undefined;return candidate?.refined?.version===1&&validBrandSelection(candidate.refined.selection);}
 export function contrastRatio(a:string,b:string){function luminance(hex:string){const channels=[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;}const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 export function readableBrandInk(background:string,preferred:string){if(contrastRatio(background,preferred)>=4.5)return preferred;return contrastRatio(background,'#1a1a18')>=contrastRatio(background,'#ffffff')?'#1a1a18':'#ffffff';}
@@ -58,7 +65,7 @@ export function brandReason(profile:FarmerProfile,tab:BrandTab,index:number,requ
 }
 const lookNames=['Hand-picked','Market fresh','Clean greens'];
 export function brandLookReason(profile:FarmerProfile,selection:BrandSelection,index:number,request=''){
- return request?`For ${profile.products}. You asked for “${request.trim().slice(0,100)}”; this combines ${brandPalettes[selection.palette].name}, ${brandLogoFonts[selection.font]} and ${brandPatterns[selection.pattern]}.`:`You grow ${profile.products}. ${index===0?'A soft, hand-written look':index===1?'A warm, friendly market look':'A calmer, modern look'}.`;
+ return request?`For ${profile.products}. You asked for “${request.trim().slice(0,100)}”; this combines ${brandColours(selection).name}, ${brandLogoFonts[selection.font]} and ${brandPatterns[selection.pattern]}.`:`You grow ${profile.products}. ${index===0?'A soft, hand-written look':index===1?'A warm, friendly market look':'A calmer, modern look'}.`;
 }
 export function rankedBrandOptions(profile:FarmerProfile,tab:BrandTab,request=''):number[]{
  const q=request.toLowerCase();let order=farmBrandRanking(profile,tab,request);
@@ -80,5 +87,5 @@ export function restoreRefinedBrandWork(value:unknown,profile:FarmerProfile):Ref
 export function makeRefinedBrand(work:RefinedBrandWork,profile:FarmerProfile):RefinedBrandKit{
  validProfile(profile);if(!validBrandSelection(work.selection))throw new Error('Choose an approved brand option.');const s=work.selection,p=brandColours(s);
  const contrast={main:readableBrandInk(p.main,p.light),light:readableBrandInk(p.light,p.main),white:readableBrandInk('#ffffff',p.main)};
- return {origin:'sample',image:null,imageSource:'none',profileSignature:signature(profile),concept:{id:'refined-'+[s.palette,s.font,s.mark,s.pattern].join('-'),name:work.looks[work.selected].name,tagline:profile.farmName,rationale:work.looks[work.selected].reason,colors:[p.main,p.light,'#1a1a18'],typography:[5,7,8].includes(s.font)?'serif':'sans',packaging:`${brandMarks[s.mark]} mark · ${brandPatterns[s.pattern]} pattern`,imagePrompt:'Local brand board using approved colours, logo font, mark and pattern. No generated artwork.'},headingFont:brandLogoFonts[s.font],bodyFont:'Figtree',preferences:[work.directionRequest,...Object.values(work.requests)].filter(Boolean).join('\n'),refined:{version:1,selection:s.signature?{...s}:{palette:s.palette,font:s.font,mark:s.mark,pattern:s.pattern},contrast,...(s.signature&&work.farmPalette&&validFarmPalette(work.farmPalette)?{farmPalette:work.farmPalette}:{})}};
+ return {origin:'sample',image:null,imageSource:'none',profileSignature:signature(profile),concept:{id:'refined-'+[s.palette,s.font,s.mark,s.pattern].join('-')+(s.signature?'-'+s.signature.slice(1):''),name:work.looks[work.selected].name,tagline:profile.farmName,rationale:work.looks[work.selected].reason,colors:[p.main,p.light,'#1a1a18'],typography:[5,7,8].includes(s.font)?'serif':'sans',packaging:`${brandMarks[s.mark]} mark · ${brandPatterns[s.pattern]} pattern`,imagePrompt:'Local brand board using approved colours, logo font, mark and pattern. No generated artwork.'},headingFont:brandLogoFonts[s.font],bodyFont:'Figtree',preferences:[work.directionRequest,...Object.values(work.requests)].filter(Boolean).join('\n'),refined:{version:1,selection:s.signature?{...s}:{palette:s.palette,font:s.font,mark:s.mark,pattern:s.pattern},contrast,...(s.signature&&work.farmPalette&&validFarmPalette(work.farmPalette)?{farmPalette:work.farmPalette}:{})}};
 }
