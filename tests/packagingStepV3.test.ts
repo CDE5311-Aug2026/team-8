@@ -121,3 +121,17 @@ test('the old box sentence is dropped from the showcase description and nothing 
  assert.equal(withoutPackagingSentence(showcaseProductInfo.description),'A whole pomegranate with ruby-red seeds and a bright, sweet-tart flavour.');
  assert.equal(withoutPackagingSentence('Sweet and juicy.'),'Sweet and juicy.');
 });
+test('fix round 3: the step has no Layout chips; the flat surface opens full size and closes with X or Escape',()=>{
+ const tsx=readFileSync(new URL('../src/PackagingStepV3.tsx',import.meta.url),'utf8'),css=readFileSync(new URL('../src/packaging-v3.css',import.meta.url),'utf8');
+ // Picking an option card sets the layout; no chips row, so Big type is not offered here.
+ assert.ok(!tsx.includes('pv3-layout')&&!tsx.includes('setLayout'));assert.match(tsx,/const layout:PackLayoutV3=options\[pick\]\.layout/);
+ // The small preview is a labelled button with one line of hint copy under it.
+ assert.match(tsx,/className=\{`pv3-flat-open[^`]*`\} aria-label=\{`See the flat /);assert.ok(tsx.includes('Tap to see it full size'));
+ // The full-size view: a modal dialog, an X button labelled Close, Escape closes it.
+ assert.match(tsx,/role="dialog" aria-modal="true"/);assert.match(tsx,/aria-label="Close"/);assert.match(tsx,/e\.key==='Escape'\)onClose\(\)/);
+ // 44px close target, Neutral/900 backdrop (never pure black), a band turned 90°, a fade of 200ms or less, none with reduced motion.
+ assert.match(css,/\.pv3-zoom-close\{[^}]*width:44px;height:44px/);assert.match(css,/\.pv3-zoom\{[^}]*background:rgba\(26,26,24,/);assert.ok(!/#000(000)?\b|rgba\(0,0,0/i.test(css));
+ assert.match(css,/\.pv3-zoom-band\{[^}]*transform:translate\(-50%,-50%\) rotate\(90deg\)/);
+ const fade=Number(css.match(/\.pv3-zoom\{[^}]*animation:pv3-fade \.?(\d*\.?\d+)s/)![1]);assert.ok(fade<=.2);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.pv3-zoom\{animation:none\}\}/);
+});

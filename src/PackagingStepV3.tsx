@@ -1,11 +1,11 @@
 // Demo packaging step for the showcase pomegranate: shows what the packaging was made from
 // (photo colour, the farmer's own sentence, the form rule) and lets the farmer switch form, option and layout.
 // Fonts, the brand band and its colours come from the chosen brand look, so they are the same in every option.
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {extractPalette,mainColour} from '../shared/packColour';
 import {pomegranateDemoProfile,type BrandKit} from '../shared/branding';
 import {surfaceFor} from '../shared/packOptions';
-import {composeForm,fillSurface,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
+import {composeForm,fillSurface,uniqueIds,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
 import {FORM_TEMPLATES,PATTERN_TILES,SURFACE_TEMPLATES} from '../shared/templates/index';
 import {demoOptions,formChoices,formReason,LAYOUT_LABEL,opaquePixels,packBand,packBrandFor,sourceLabel,surfaceValues} from './packStepV3';
 import {readPixels} from './photoPixels';
@@ -16,7 +16,6 @@ import './packaging-v3.css';
 type Product={name:string;category:string;quantity:string;ingredients:string;allergens:string};
 const CUTOUT=`${import.meta.env.BASE_URL}demo-v3/pomegranate-cutout.png`;
 export const PACK_CUTOUT=CUTOUT;
-const LAYOUTS=Object.keys(LAYOUT_LABEL) as PackLayoutV3[];
 export const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
 // Markup comes from the app's own templates; every farm value in it is escaped by fillSurface.
 const Svg=({svg,className}:{svg:string;className:string})=><div className={className} aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>;
@@ -39,7 +38,6 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  const [form,setForm]=useState<PackForm>(()=>choices.find(c=>c.suggested)?.form??'bag');
  // The option Sprout AI recommends starts selected, as the recommended look does on the brand step.
  const [pick,setPick]=useState(()=>Math.max(0,options.findIndex(o=>o.recommended)));
- const [layout,setLayout]=useState<PackLayoutV3>(()=>options[Math.max(0,options.findIndex(o=>o.recommended))].layout);
 
  // Main colour, read live from the cut-out's opaque pixels.
  useEffect(()=>{let live=true;
@@ -48,13 +46,18 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
   return ()=>{live=false;};
  },[]);
 
+ // Each option card is one layout, so picking a card sets the layout.
+ const layout:PackLayoutV3=options[pick].layout;
  const kind=surfaceFor(form);
+ // The flat surface opens full size on a tap: a band turns 90° so it runs the phone's height.
+ const [zoom,setZoom]=useState(false);
+ const zoomFrom=useRef<HTMLButtonElement>(null);
  const fill=(l:PackLayoutV3,optionIndex:number)=>main?fillSurface(SURFACE_TEMPLATES[l][kind],surfaceValues({profile,product,main,brand:look,option:options[optionIndex],band})).svg:'';
  const surface=useMemo(()=>fill(layout,pick),[main,kind,layout,pick,product,look,band]);
  const cards=useMemo(()=>options.map((o,i)=>main?cropped(composeForm(FORM_TEMPLATES[form],form,i===pick?surface:fill(o.layout,i),CUTOUT)):''),[options,main,form,pick,surface,look,band]);
  // The current choice, handed up for the screens after this one (composed only on "Use this design").
  useEffect(()=>{if(surface&&photoData)onDesign({form,kind,surface,photo:photoData});},[surface,form,kind,photoData,onDesign]);
- const choose=(i:number)=>{setPick(i);setLayout(options[i].layout);};
+ const choose=(i:number)=>setPick(i);
  const source=options[pick].why;
 
  return <div className="pv3">
@@ -84,14 +87,24 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
    </div>
   </section>
 
-  <section className="pv3-section" aria-labelledby="pv3-layout"><h2 id="pv3-layout">Layout</h2>
-   <div className="pv3-chips" role="radiogroup" aria-labelledby="pv3-layout">
-    {LAYOUTS.map(l=><button type="button" role="radio" key={l} aria-checked={layout===l} onClick={()=>setLayout(l)}>{LAYOUT_LABEL[l]}</button>)}
-   </div>
-  </section>
-
   <section className="pv3-section" aria-labelledby="pv3-flat"><h2 id="pv3-flat">{kind==='band'?'Flat band':'Flat sticker'}</h2>
-   {surface?<Svg className={`pv3-flat pv3-flat-${kind}`} svg={surface}/>:<div className={`pv3-flat pv3-flat-${kind}`}/>}
+   <button type="button" ref={zoomFrom} className={`pv3-flat-open pv3-flat-open-${kind}`} aria-label={`See the flat ${kind==='band'?'band':'sticker'} full size`} disabled={!surface} onClick={()=>setZoom(true)}>
+    {surface?<Svg className={`pv3-flat pv3-flat-${kind}`} svg={surface}/>:<span className={`pv3-flat pv3-flat-${kind}`}/>}
+   </button>
+   <small className="pv3-flat-hint">Tap to see it full size</small>
   </section>
+  {zoom&&surface&&<FlatZoom kind={kind} svg={uniqueIds(surface)} onClose={()=>{setZoom(false);zoomFrom.current?.focus();}}/>}
+ </div>;
+}
+
+// Full-size view of the flat surface. Closes with the X button or Escape; focus moves to the X while it is open.
+function FlatZoom({kind,svg,onClose}:{kind:'band'|'sticker';svg:string;onClose:()=>void}){
+ const close=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{close.current?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};document.addEventListener('keydown',key);
+  const overflow=document.body.style.overflow;document.body.style.overflow='hidden';
+  return ()=>{document.removeEventListener('keydown',key);document.body.style.overflow=overflow;};},[onClose]);
+ return <div className="pv3-zoom" role="dialog" aria-modal="true" aria-label={kind==='band'?'Flat band, full size':'Flat sticker, full size'} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+  <button type="button" ref={close} className="pv3-zoom-close" aria-label="Close" onClick={onClose}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
+  <Svg className={`pv3-zoom-surface pv3-zoom-${kind}`} svg={svg}/>
  </div>;
 }

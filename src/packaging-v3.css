@@ -38,7 +38,19 @@
 .pv3-chips-stack{flex-direction:column;align-items:stretch}
 .pv3-chips-stack>button{text-align:left;border-radius:12px}
 
-.pv3-flat{width:100%;border-radius:8px;overflow:hidden;background:#f5f5f2}
+.pv3-flat{display:block;width:100%;border-radius:8px;overflow:hidden;background:#f5f5f2}
+.v2 .pv3 .pv3-flat-open{display:flex;justify-content:center;width:100%;padding:0;border:0;background:none;border-radius:8px}
+.pv3-flat-hint{margin-top:-4px}
+/* Full-size flat surface: Neutral/900 backdrop, a fade of 180ms, none with reduced motion. */
+.pv3-zoom{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(26,26,24,.92);animation:pv3-fade 0.18s ease-out}
+@keyframes pv3-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pv3-zoom{animation:none}}
+.v2 .pv3-zoom .pv3-zoom-close{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:22px;background:none;color:#fbf6ea}
+.pv3-zoom-close:focus-visible{outline:3px solid #19a35a;outline-offset:2px}
+.pv3-zoom-surface>svg{display:block;width:100%;height:auto}
+/* The band (1280×180) runs the height of the screen, turned a quarter. */
+.pv3-zoom-band{position:absolute;left:50%;top:50%;width:min(calc(100dvh - 120px),calc((100vw - 32px)*1280/180));transform:translate(-50%,-50%) rotate(90deg)}
+.pv3-zoom-sticker{width:min(calc(100vw - 32px),calc((100dvh - 120px)*400/440))}
 .pv3-flat-band{min-height:48px}
 .pv3-flat-sticker{width:min(100%,240px);align-self:center;min-height:120px}
 
