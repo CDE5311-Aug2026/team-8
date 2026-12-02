@@ -16,7 +16,8 @@ type ProductFacts=Product&{ingredients:string;allergens:string};
 // Each field follows what the brand actually holds: a theme's type system or the font picked on the Type tab, a
 // theme's tile or the pattern picked on the Pattern tab (Plain draws a plain strip), the library set or the colour
 // picked on the Colour tab. Only a missing brand falls back to the look the brand step recommends for Mei.
-export type PackBrand={set:BrandPaletteSet;fonts:PackFonts;tile:LookTheme|null;pattern:number};
+// `name` is the brand look's name as the farmer chose it ("Orchard warmth").
+export type PackBrand={name:string;set:BrandPaletteSet;fonts:PackFonts;tile:LookTheme|null;pattern:number};
 export function packFontsFor(theme:LookTheme):PackFonts{
  const t=TYPE_SYSTEMS[theme];
  return {name:t.name.family,nameWeight:t.name.weight,body:t.bodyFace.family,line:t.line.family,...(t.line.italic?{lineStyle:'italic' as const}:{}),faces:{logo:t.logo,name:t.name,line:t.line,body:t.bodyFace}};
@@ -29,12 +30,14 @@ function packFontsForSelection(s:BrandSelection):PackFonts{
  return {name:f.name.family,nameWeight:f.name.weight,body:body.family,line:body.family,faces:{logo:f.logo,name:f.name,line:body,body}};
 }
 export function packBrandFor(brand?:BrandKit|null):PackBrand{
- const s:BrandSelection=isRefinedBrand(brand)?brand.refined.selection:makeBrandLooks(pomegranateDemoProfile)[0].selection;
+ const fallback=isRefinedBrand(brand)?null:makeBrandLooks(pomegranateDemoProfile)[0];
+ const s:BrandSelection=isRefinedBrand(brand)?brand.refined.selection:fallback!.selection;
+ const name=isRefinedBrand(brand)?brand.concept.name:fallback!.name;
  const p=brandColours(s);
  // A colour picked outside the library keeps the ink and accent of the set the tile was drawn in, for the tile's details.
  const base=BRAND_PALETTE_LIBRARY[paletteIndex(THEME_DEFAULT_SET[s.tile??LOOK_THEMES[0]])];
  const set=s.library!==undefined?BRAND_PALETTE_LIBRARY[s.library]:{...base,name:p.name,main:p.main,tint:p.light};
- return {set,fonts:packFontsForSelection(s),tile:s.tile??null,pattern:s.pattern};
+ return {name,set,fonts:packFontsForSelection(s),tile:s.tile??null,pattern:s.pattern};
 }
 // The band strip for a brand: its theme tile, or its Pattern-tab pattern in cream on the main colour.
 export function packBand(brand:PackBrand,rawTile:(theme:LookTheme)=>string):BrandBand{
@@ -83,6 +86,10 @@ export function surfaceValues(i:{profile:FarmerProfile;product:ProductFacts;main
   colours:{main:i.main,accent:i.main},fonts:i.brand.fonts,brand:i.band};
 }
 // Where the option's sentence came from, in the farmer's terms: “From your philosophy”.
+// The "What we used" rows: where the colour, the fonts and band, and the shape came from.
+export function usedRows(i:{brand:PackBrand;form:PackForm;reason:string}){
+ return {colour:'From your photo',brand:`From your brand, ${i.brand.name}`,shape:[FORM_LABEL[i.form],i.reason].filter(Boolean).join(', ')};
+}
 export const sourceLabel=(label:string)=>`From ${label.replace(/^Your\b/,'your')}`;
 
 // The faces an SVG's text asks for, so the exported image can carry exactly those fonts.

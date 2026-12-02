@@ -5,9 +5,9 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {extractPalette,mainColour} from '../shared/packColour';
 import {pomegranateDemoProfile,type BrandKit} from '../shared/branding';
 import {surfaceFor} from '../shared/packOptions';
-import {composeForm,fillSurface,uniqueIds,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
+import {brandBandStrip,composeForm,fillSurface,uniqueIds,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
 import {FORM_TEMPLATES,PATTERN_TILES,SURFACE_TEMPLATES} from '../shared/templates/index';
-import {demoOptions,formChoices,formReason,LAYOUT_LABEL,opaquePixels,packBand,packBrandFor,sourceLabel,surfaceValues} from './packStepV3';
+import {demoOptions,formChoices,formReason,LAYOUT_LABEL,opaquePixels,packBand,packBrandFor,sourceLabel,surfaceValues,usedRows} from './packStepV3';
 import {readPixels} from './photoPixels';
 import {brandRefinedAssets as a} from './brandRefinedAssets';
 import './packFonts';
@@ -49,6 +49,8 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  // Each option card is one layout, so picking a card sets the layout.
  const layout:PackLayoutV3=options[pick].layout;
  const kind=surfaceFor(form);
+ const used=usedRows({brand:look,form,reason:choices.find(c=>c.form===form)?.suggested?reason:''});
+ const bandSample=useMemo(()=>brandBandStrip(320,band),[band]);
  // The flat surface opens full size on a tap: a band turns 90° so it runs the phone's height.
  const [zoom,setZoom]=useState(false);
  const zoomFrom=useRef<HTMLButtonElement>(null);
@@ -58,14 +60,14 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  // The current choice, handed up for the screens after this one (composed only on "Use this design").
  useEffect(()=>{if(surface&&photoData)onDesign({form,kind,surface,photo:photoData});},[surface,form,kind,photoData,onDesign]);
  const choose=(i:number)=>setPick(i);
- const source=options[pick].why;
 
  return <div className="pv3">
   <section className="pv3-section" aria-labelledby="pv3-used"><h2 id="pv3-used">What we used</h2>
-   <div className="pv3-used">
-    <div className="pv3-used-photo"><img src={CUTOUT} alt={`${product.name} photo`}/><span className="pv3-chip" style={main?{background:main}:undefined}/><small>From your photo</small></div>
-    <div className="pv3-used-story"><p>{profile.farmName}</p>{source&&<blockquote>“{source.quote}”</blockquote>}{source&&<small>{sourceLabel(source.label)}</small>}</div>
-   </div>
+   <dl className="pv3-used">
+    <div className="pv3-used-row"><dt>Colour</dt><dd><span className="pv3-used-photo"><img src={CUTOUT} alt={`${product.name} photo`}/><span className="pv3-chip" style={main?{background:main}:undefined}/></span><span>{used.colour}</span></dd></div>
+    <div className="pv3-used-row"><dt>Fonts and band</dt><dd className="pv3-used-stack"><Svg className="pv3-used-band" svg={bandSample}/><span>{used.brand}</span></dd></div>
+    <div className="pv3-used-row"><dt>Shape</dt><dd><span>{used.shape}</span></dd></div>
+   </dl>
   </section>
 
   <section className="pv3-section" aria-labelledby="pv3-form"><h2 id="pv3-form">Form</h2>
@@ -82,7 +84,7 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
     {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={pick===i} onClick={()=>choose(i)}>
      {cards[i]?<Svg className="pv3-thumb" svg={cards[i]}/>:<span className="pv3-thumb"/>}
      <span className="pv3-option-text"><span className="pv3-option-name">{LAYOUT_LABEL[o.layout]}</span>
-      {o.why&&<span className="pv3-quote">“{o.why.quote}”</span>}{o.why&&<small>{sourceLabel(o.why.label)}</small>}</span>
+      {o.why&&<><span className="pv3-line-label">Line on the pack</span><span className="pv3-quote">“{o.why.quote}”</span><small>{sourceLabel(o.why.label)}</small></>}</span>
     </button>)}
    </div>
   </section>

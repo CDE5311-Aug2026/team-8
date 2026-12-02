@@ -5,13 +5,17 @@
 .v2 .pv3 button{font-family:'Figtree',sans-serif;font-weight:400;color:#1a1a18;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
 .pv3 button:focus-visible{outline:3px solid #19a35a;outline-offset:2px}
 
-.pv3-used{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:start;background:#fcfcfa;border:1px solid #e0e0dc;border-radius:16px;padding:12px}
-.pv3-used-photo{display:flex;flex-direction:column;align-items:flex-start;gap:6px;position:relative}
-.pv3-used-photo>img{width:80px;height:80px;object-fit:contain;border-radius:12px;background:#f2f2ee}
-.pv3-chip{position:absolute;left:64px;top:60px;width:28px;height:28px;border-radius:50%;border:2px solid #fcfcfa;background:#e0e0dc;box-shadow:0 0 0 1px #e0e0dc}
-.pv3-used-story{display:flex;flex-direction:column;gap:6px;min-width:0}
-.pv3-used-story>p{font-size:14px;line-height:20px;color:#1a1a18}
-.pv3-used-story>blockquote{margin:0;font-size:14px;line-height:20px;color:#3b3b38}
+.pv3-used{display:flex;flex-direction:column;gap:12px;margin:0;background:#fcfcfa;border:1px solid #e0e0dc;border-radius:16px;padding:14px 16px}
+.pv3-used-row{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pv3-used-row+.pv3-used-row{padding-top:12px;border-top:1px solid #e0e0dc}
+.pv3-used dt{font:600 12px/16px 'Figtree',sans-serif;color:#1a1a18}
+.pv3-used dd{display:flex;align-items:center;gap:12px;margin:0;min-width:0;font:400 14px/20px 'Figtree',sans-serif;color:#1a1a18}
+.pv3-used dd.pv3-used-stack{flex-direction:column;align-items:stretch;gap:8px}
+.pv3-used-photo{position:relative;flex:none;width:56px;height:56px}
+.pv3-used-photo>img{width:56px;height:56px;object-fit:contain;border-radius:12px;background:#f5f5f2}
+.pv3-chip{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;border:2px solid #fcfcfa;background:#e0e0dc;box-shadow:0 0 0 1px #e0e0dc}
+.pv3-used-band{display:block;width:100%;height:22px;border-radius:4px;overflow:hidden}
+.pv3-used-band>svg{display:block;width:100%;height:100%}
 
 .pv3-forms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pv3-forms>button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:56px;padding:10px 12px;border:1px solid #e0e0dc;border-radius:12px;background:#fcfcfa;font-size:14px;line-height:20px}
@@ -30,6 +34,7 @@
 .pv3-option-name{font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
 .pv3-sprout-label{display:flex;align-items:center;gap:6px;color:#074226;font:600 12px/16px 'Figtree',sans-serif;min-height:18px}
 .pv3-sprout-label>img{width:18px;height:18px;display:block}
+.pv3-line-label{font:400 12px/16px 'Figtree',sans-serif;color:#55554f;margin-top:2px}
 .pv3-quote{font-size:13px;line-height:18px;color:#3b3b38}
 
 .pv3-chips{display:flex;flex-wrap:wrap;gap:8px}

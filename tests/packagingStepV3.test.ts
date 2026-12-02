@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontFacesUsed,LAYOUT_LABEL,withoutPackagingSentence,packBrandFor,packBand,packFontsFor,sourceLabel} from '../src/packStepV3.ts';
+import {usedRows,formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontFacesUsed,LAYOUT_LABEL,withoutPackagingSentence,packBrandFor,packBand,packFontsFor,sourceLabel} from '../src/packStepV3.ts';
 import {pomegranateDemoProfile} from '../shared/branding.ts';
 import {makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,withoutTheme,type BrandSelection} from '../shared/brandRefined.ts';
 import {fillSurface} from '../shared/packTemplates.ts';
@@ -134,4 +134,15 @@ test('fix round 3: the step has no Layout chips; the flat surface opens full siz
  assert.match(css,/\.pv3-zoom-band\{[^}]*transform:translate\(-50%,-50%\) rotate\(90deg\)/);
  const fade=Number(css.match(/\.pv3-zoom\{[^}]*animation:pv3-fade \.?(\d*\.?\d+)s/)![1]);assert.ok(fade<=.2);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.pv3-zoom\{animation:none\}\}/);
+});
+test('fix round 4: "What we used" names the photo colour, the brand look and the shape; options label the printed line',()=>{
+ const brand=packBrandFor(null),care=packBrandFor(kitFor(1));
+ assert.deepEqual(usedRows({brand,form:'cradle',reason:formReason(showcaseProductInfo)}),{colour:'From your photo',brand:'From your brand, Orchard warmth',shape:'Pulp cradle, 1 firm fruit, about 10 cm'});
+ assert.equal(usedRows({brand:care,form:'bag',reason:''}).brand,'From your brand, Made with care');assert.equal(usedRows({brand:care,form:'bag',reason:''}).shape,'Paper bag');
+ const tsx=readFileSync(new URL('../src/PackagingStepV3.tsx',import.meta.url),'utf8');
+ for(const label of ['<dt>Colour</dt>','<dt>Fonts and band</dt>','<dt>Shape</dt>','Line on the pack'])assert.ok(tsx.includes(label),label);
+ // The quote is no longer on the "What we used" card; it sits on each option, under "Line on the pack".
+ const usedCard=tsx.slice(tsx.indexOf('<dl className="pv3-used">'),tsx.indexOf('</dl>'));assert.ok(!usedCard.includes('quote'));
+ assert.ok(tsx.indexOf('Line on the pack')<tsx.indexOf('pv3-quote')&&tsx.indexOf('pv3-quote')<tsx.indexOf('{sourceLabel(o.why.label)}'));
+ for(const v of Object.values(usedRows({brand,form:'cradle',reason:formReason(showcaseProductInfo)})))assert.ok(!v.includes('·'));
 });
