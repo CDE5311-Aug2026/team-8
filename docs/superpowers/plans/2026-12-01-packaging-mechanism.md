@@ -306,3 +306,22 @@ Ziwen (2026-12-01): “这个只是为了作品集的示范，所以可以不用
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** `npm test`, `npx tsc --noEmit`, `npm run build` — PASS. Manual in `npm run dev`: demo add-product reaches the new screen; switch form, option, layout, fonts; screenshots for Ziwen.
 - [ ] **Step 5: Commit** `"Packaging v3: demo packaging step shows the mechanism"`
+
+---
+
+## Amendment (2026-12-02): brand and packaging joined
+
+Spec section “品牌和包装连起来（2026-12-02，Ziwen 定）” is the authority. Approved visual references (match these): `.superpowers/sdd/2026-12-01-packaging-mechanism/type.png` and `typecrop.png` (brand boards and bands, info set on the band with hairline columns), `palettes.png` (patterns in boards), `palettes-lib.png` and `palette-library.json` (the 12 palettes). Scope stays the portfolio demo: Mei's brand step and the showcase pomegranate packaging step.
+
+### Task 11: Brand v2 and packaging that follows the brand
+
+**Files:** `shared/brandPalettes.ts` (new), `shared/brandRefined.ts`, `shared/packOptions.ts`, `shared/packTemplates.ts`, `shared/templates/surface-*-band.svg` and `surface-*-sticker.svg`, `shared/templates/patterns/*.svg` (already added, strip the root `#E5E5E5` export rect), `src/packStepV3.ts`, `src/PackagingStepV3.tsx`, `src/packFonts.ts`, the brand step screen that renders the 3 looks, demo profile (`shared/branding.ts`: Mei gets `public/demo-v3/delima-orchard.jpg` as a `farm` photo), tests.
+
+- [ ] Palette library: the 12 sets from `palette-library.json` (name, main, accent, ink; light is always cream `#FBF6EA`). `brandPaletteFor(hue)` = nearest by hue. Text colour on main = cream if contrast ≥4.5 else ink. Tests: every set passes 4.5; Mei's orchard photo maps fruit red → Pomegranate, warm → Ochre, green → Leaf.
+- [ ] Photo hues: from `extractPalette` swatches, group by hue (ignore s<0.15 and very dark/light), keep up to 3 distinct hue groups, prefer saturated over large. Theme → hue: Orchard warmth = the fruit/red group, Made with care = the warm/earth group, Fresh from the farm = the green group; missing group → next unused in score order.
+- [ ] Looks = top 3 `farmThemeRanking` themes; name = theme name; reason = `Based on your <label>` + verbatim sentence. Type systems per theme exactly as the spec (Fraunces SOFT 100 + Instrument Sans; Caprasimo + Hanken Grotesk; Archivo wdth 72 wght 820 uppercase + Archivo). Other themes keep current fonts. Pattern per theme = the SVG tile. No script fonts, no app fonts.
+- [ ] Brand board on the looks screen matches `palettes.png`/`type.png`: wordmark large in the display font on main, pattern band below, palette chips main/accent/ink/cream.
+- [ ] Pack main colour: keep hue and saturation; darken only until cream contrast ≥4.5 (pomegranate → about `#b42a22`). Never #000000/#FFFFFF.
+- [ ] Templates: every band and sticker gets `slot/brandband` (top 22px of the band) filled with the chosen look's pattern; logo and name use the look's display font, everything else the body font; fixed info set directly on the surface in the surface's text colour, label above value, hairline column rules; no tinted info panel and no same-hue light tint anywhere (cream is the only light). Keep all existing slot ids that code reads.
+- [ ] Packaging options: 3 options = 3 layouts, each citing a different sentence of Mei's (philosophy, story, practices) with its source; fonts, brand band and brand colour come from the selected brand look and are the same in all 3. Remove the Fonts switch from the packaging step (fonts belong to the brand); keep Layout and Form.
+- [ ] Tests updated; `npm test`, `npx tsc --noEmit`, `npm run build` pass. Screenshots of the brand step and packaging step at 430px into `.superpowers/sdd/2026-12-01-packaging-mechanism/task-11-shots/`.
