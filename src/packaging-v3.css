@@ -5,43 +5,37 @@
 .v2 .pv3 button{font-family:'Figtree',sans-serif;font-weight:400;color:#1a1a18;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
 .pv3 button:focus-visible{outline:3px solid #19a35a;outline-offset:2px}
 
-.pv3-used{display:flex;flex-direction:column;gap:12px;margin:0;background:#fcfcfa;border:1px solid #e0e0dc;border-radius:16px;padding:14px 16px}
-.pv3-used-row{display:flex;flex-direction:column;gap:6px;min-width:0}
-.pv3-used-row+.pv3-used-row{padding-top:12px;border-top:1px solid #e0e0dc}
-.pv3-used dt{font:600 12px/16px 'Figtree',sans-serif;color:#1a1a18}
-.pv3-used dd{display:flex;align-items:center;gap:12px;margin:0;min-width:0;font:400 14px/20px 'Figtree',sans-serif;color:#1a1a18}
-.pv3-used dd.pv3-used-stack{flex-direction:column;align-items:stretch;gap:8px}
-.pv3-used-photo{position:relative;flex:none;width:56px;height:56px}
-.pv3-used-photo>img{width:56px;height:56px;object-fit:contain;border-radius:12px;background:#f5f5f2}
-.pv3-chip{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;border:2px solid #fcfcfa;background:#e0e0dc;box-shadow:0 0 0 1px #e0e0dc}
-.pv3-used-band{display:block;width:100%;height:22px;border-radius:4px;overflow:hidden}
-.pv3-used-band>svg{display:block;width:100%;height:100%}
+/* What we used: Detail rows, as the brand kit's .refined-kit-details (no chevrons, no dividers). */
+.pv3-used{display:flex;flex-direction:column;margin:0;padding:4px 0;border-radius:20px;background:white}
+.pv3-used>div{min-height:48px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.pv3-used dt{font:400 14px/20px 'Figtree',sans-serif;color:#3b3b38}
+.pv3-used dd{margin:0 0 0 auto;max-width:60%;text-align:right;overflow-wrap:anywhere;font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
 
-.pv3-forms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pv3-forms>button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:56px;padding:10px 12px;border:1px solid #e0e0dc;border-radius:12px;background:#fcfcfa;font-size:14px;line-height:20px}
-.pv3-forms>button[aria-checked=true]{border-color:#074226;box-shadow:inset 0 0 0 1px #074226}
-.pv3-forms>button:disabled{cursor:not-allowed;background:#f2f2ee;color:#8a8a84}
-.pv3-forms>button:disabled small{color:#6e6e69}
+/* Form: Choice tiles, two columns. Selected is a 2px border; the padding gives back the extra pixel. */
+.pv3-forms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v2 .pv3 .pv3-forms>button{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:126px;padding:16px;text-align:left;border:1px solid #e0e0dc;border-radius:16px;background:white}
+.v2 .pv3 .pv3-forms>button[aria-checked=true]{border:2px solid #074226;padding:15px}
+.v2 .pv3 .pv3-forms>button:disabled{cursor:not-allowed;opacity:.45}
+.pv3-tile-top{display:flex;align-items:flex-start;justify-content:space-between}
+.pv3-tile-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#f2f2ef;color:#1a1a18}
+.pv3-radio{display:block;flex:none}
+.pv3-tile-title{font:600 16px/22px 'Figtree',sans-serif;color:#1a1a18}
+.pv3 .pv3-forms small{font:400 12px/16px 'Figtree',sans-serif;color:#6e6e69}
 
-.pv3-options{display:flex;flex-direction:column;gap:12px}
-.pv3-options>button{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:left;padding:8px 8px 14px;border:1px solid #e0e0dc;border-radius:16px;background:#fcfcfa}
-/* Selected as on the brand step: a 2px #074226 border; the padding gives back the extra pixel so nothing moves. */
-.pv3-options>button[aria-checked=true]{border:2px solid #074226;padding:7px 7px 13px}
-.pv3-thumb{display:block;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#f5f5f2}
+/* Options: Style option cards, two columns; the third sits alone at column width. */
+.pv3-options{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:12px;align-items:start}
+.v2 .pv3 .pv3-options>button{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0;padding:6px;text-align:left;border:1px solid #e0e0dc;border-radius:16px;background:white}
+.v2 .pv3 .pv3-options>button[aria-checked=true]{border:2px solid #074226;padding:5px}
+.pv3-thumb{display:block;width:100%;aspect-ratio:142/168;border-radius:12px;overflow:hidden;background:#f5f5f2}
 .pv3-thumb>svg{display:block;width:100%;height:100%}
+.pv3-option-name{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 6px;font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
+.pv3-option-check{flex:none;color:#074226}
+.pv3-option-line{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 6px 6px}
+.pv3-line-label,.pv3 .pv3-option-line small{font:400 12px/16px 'Figtree',sans-serif;color:#6e6e69}
+.pv3-quote{font:400 13px/18px 'Figtree',sans-serif;color:#2a2a27;overflow-wrap:anywhere}
 .pv3-flat>svg{display:block;width:100%;height:auto}
-.pv3-option-text{display:flex;flex-direction:column;gap:4px;min-width:0;padding:0 6px}
-.pv3-option-name{font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
 .pv3-sprout-label{display:flex;align-items:center;gap:6px;color:#074226;font:600 12px/16px 'Figtree',sans-serif;min-height:18px}
 .pv3-sprout-label>img{width:18px;height:18px;display:block}
-.pv3-line-label{font:400 12px/16px 'Figtree',sans-serif;color:#55554f;margin-top:2px}
-.pv3-quote{font-size:13px;line-height:18px;color:#3b3b38}
-
-.pv3-chips{display:flex;flex-wrap:wrap;gap:8px}
-.pv3-chips>button{min-height:36px;padding:6px 14px;border:1px solid #e0e0dc;border-radius:99px;background:#fcfcfa;font-size:14px;line-height:20px}
-.pv3-chips>button[aria-checked=true]{background:#074226;border-color:#074226;color:#fafaf7}
-.pv3-chips-stack{flex-direction:column;align-items:stretch}
-.pv3-chips-stack>button{text-align:left;border-radius:12px}
 
 .pv3-flat{display:block;width:100%;border-radius:8px;overflow:hidden;background:#f5f5f2}
 .v2 .pv3 .pv3-flat-open{display:flex;justify-content:center;width:100%;padding:0;border:0;background:none;border-radius:8px}
@@ -60,6 +54,6 @@
 .pv3-flat-sticker{width:min(100%,240px);align-self:center;min-height:120px}
 
 @media(hover:hover){
- .pv3-forms>button:not(:disabled):not([aria-checked=true]):hover,.pv3-options>button:not([aria-checked=true]):hover,.pv3-chips>button:not([aria-checked=true]):hover{border-color:#9a9a94}
+ .v2 .pv3 .pv3-forms>button:not(:disabled):not([aria-checked=true]):hover,.v2 .pv3 .pv3-options>button:not([aria-checked=true]):hover{border-color:#9a9a94}
 }
 @media(prefers-reduced-motion:reduce){.pv3 button{transition:none}}

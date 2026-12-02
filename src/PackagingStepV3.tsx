@@ -5,7 +5,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {extractPalette,mainColour} from '../shared/packColour';
 import {pomegranateDemoProfile,type BrandKit} from '../shared/branding';
 import {surfaceFor} from '../shared/packOptions';
-import {brandBandStrip,composeForm,fillSurface,uniqueIds,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
+import {composeForm,fillSurface,uniqueIds,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
 import {FORM_TEMPLATES,PATTERN_TILES,SURFACE_TEMPLATES} from '../shared/templates/index';
 import {demoOptions,formChoices,formReason,LAYOUT_LABEL,opaquePixels,packBand,packBrandFor,sourceLabel,surfaceValues,usedRows} from './packStepV3';
 import {readPixels} from './photoPixels';
@@ -20,7 +20,10 @@ export const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const
 // Markup comes from the app's own templates; every farm value in it is escaped by fillSurface.
 const Svg=({svg,className}:{svg:string;className:string})=><div className={className} aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>;
 // Option mockups fill the card's width and crop the empty backdrop above and below the form.
-const cropped=(svg:string)=>svg.replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^<svg\b/,'<svg preserveAspectRatio="xMidYMid slice"');
+// Option previews are portrait (about 142:168): the form's 800×800 art is cropped to the pack and fruit, and the
+// whole crop is shown (meet), so no part of the pack is cut off.
+const PREVIEW_BOX='110 120 580 686';
+const cropped=(svg:string)=>svg.replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^(<svg\b[^>]*?)\sviewBox="[^"]*"/,`$1 viewBox="${PREVIEW_BOX}"`).replace(/^<svg\b/,'<svg preserveAspectRatio="xMidYMid meet"');
 
 export type ChosenDesign={form:PackForm;kind:'band'|'sticker';surface:string;photo:string};
 // The chosen form with the photo embedded, composed once when the farmer confirms the design.
@@ -49,8 +52,7 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  // Each option card is one layout, so picking a card sets the layout.
  const layout:PackLayoutV3=options[pick].layout;
  const kind=surfaceFor(form);
- const used=usedRows({brand:look,form,reason:choices.find(c=>c.form===form)?.suggested?reason:''});
- const bandSample=useMemo(()=>brandBandStrip(320,band),[band]);
+ const used=usedRows({brand:look,form});
  // The flat surface opens full size on a tap: a band turns 90° so it runs the phone's height.
  const [zoom,setZoom]=useState(false);
  const zoomFrom=useRef<HTMLButtonElement>(null);
@@ -64,16 +66,17 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  return <div className="pv3">
   <section className="pv3-section" aria-labelledby="pv3-used"><h2 id="pv3-used">What we used</h2>
    <dl className="pv3-used">
-    <div className="pv3-used-row"><dt>Colour</dt><dd><span className="pv3-used-photo"><img src={CUTOUT} alt={`${product.name} photo`}/><span className="pv3-chip" style={main?{background:main}:undefined}/></span><span>{used.colour}</span></dd></div>
-    <div className="pv3-used-row"><dt>Fonts and band</dt><dd className="pv3-used-stack"><Svg className="pv3-used-band" svg={bandSample}/><span>{used.brand}</span></dd></div>
-    <div className="pv3-used-row"><dt>Shape</dt><dd><span>{used.shape}</span></dd></div>
+    <div><dt>Colour</dt><dd>{used.colour}</dd></div>
+    <div><dt>Fonts and band</dt><dd>{used.brand}</dd></div>
+    <div><dt>Shape</dt><dd>{used.shape}</dd></div>
    </dl>
   </section>
 
   <section className="pv3-section" aria-labelledby="pv3-form"><h2 id="pv3-form">Form</h2>
    <div className="pv3-forms" role="radiogroup" aria-labelledby="pv3-form">
     {choices.map(c=><button type="button" role="radio" key={c.form} aria-checked={form===c.form} disabled={!c.allowed} onClick={()=>setForm(c.form)}>
-     <span>{c.label}</span>{c.suggested&&reason&&<small>Suggested: {reason}</small>}{c.note&&<small>{c.note}</small>}
+     <span className="pv3-tile-top"><span className="pv3-tile-icon"><FormIcon form={c.form}/></span><Radio on={form===c.form}/></span>
+     <span className="pv3-tile-title">{c.label}</span>{c.suggested&&reason&&<small>Suggested: {reason}</small>}{c.note&&<small>{c.note}</small>}
     </button>)}
    </div>
   </section>
@@ -83,8 +86,8 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
    <div className="pv3-options" role="radiogroup" aria-labelledby="pv3-options">
     {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={pick===i} onClick={()=>choose(i)}>
      {cards[i]?<Svg className="pv3-thumb" svg={cards[i]}/>:<span className="pv3-thumb"/>}
-     <span className="pv3-option-text"><span className="pv3-option-name">{LAYOUT_LABEL[o.layout]}</span>
-      {o.why&&<><span className="pv3-line-label">Line on the pack</span><span className="pv3-quote">“{o.why.quote}”</span><small>{sourceLabel(o.why.label)}</small></>}</span>
+     <span className="pv3-option-name">{LAYOUT_LABEL[o.layout]}{pick===i&&<svg className="pv3-option-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span>
+     {o.why&&<span className="pv3-option-line"><span className="pv3-line-label">Line on the pack</span><span className="pv3-quote">“{o.why.quote}”</span><small>{sourceLabel(o.why.label)}</small></span>}
     </button>)}
    </div>
   </section>
@@ -110,3 +113,14 @@ function FlatZoom({kind,svg,onClose}:{kind:'band'|'sticker';svg:string;onClose:(
   <Svg className={`pv3-zoom-surface pv3-zoom-${kind}`} svg={svg}/>
  </div>;
 }
+
+// Form icons, 20px line icons in the lucide style.
+const FORM_ICON:Record<PackForm,string[]>={
+ cradle:['M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5','M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12','m14 16-3 3 3 3','M8.293 13.596 7.196 9.5 3.1 10.598','m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843','m13.378 9.633 4.096 1.098 1.097-4.096'],
+ bag:['M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z','M3 6h18','M16 10a4 4 0 0 1-8 0'],
+ tray:['M4 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z','M14 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z','M4 13h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z','M14 13h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z'],
+ box:['M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z','m3.3 7 8.7 5 8.7-5','M12 22V12'],
+};
+const FormIcon=({form}:{form:PackForm})=><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{FORM_ICON[form].map(d=><path key={d} d={d}/>)}</svg>;
+// The tile's radio: an empty ring, or a filled green circle with a check when selected.
+const Radio=({on}:{on:boolean})=><svg className="pv3-radio" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">{on?<><circle cx="10" cy="10" r="10" fill="#19A35A"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#FAFAF7" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></>:<circle cx="10" cy="10" r="9.25" fill="none" stroke="#C9C9C4" strokeWidth="1.5"/>}</svg>;

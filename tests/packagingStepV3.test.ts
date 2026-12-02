@@ -137,12 +137,12 @@ test('fix round 3: the step has no Layout chips; the flat surface opens full siz
 });
 test('fix round 4: "What we used" names the photo colour, the brand look and the shape; options label the printed line',()=>{
  const brand=packBrandFor(null),care=packBrandFor(kitFor(1));
- assert.deepEqual(usedRows({brand,form:'cradle',reason:formReason(showcaseProductInfo)}),{colour:'From your photo',brand:'From your brand, Orchard warmth',shape:'Pulp cradle, 1 firm fruit, about 10 cm'});
- assert.equal(usedRows({brand:care,form:'bag',reason:''}).brand,'From your brand, Made with care');assert.equal(usedRows({brand:care,form:'bag',reason:''}).shape,'Paper bag');
+ assert.deepEqual(usedRows({brand,form:'cradle'}),{colour:'From your photo',brand:'From Orchard warmth',shape:'Pulp cradle'});
+ assert.equal(usedRows({brand:care,form:'bag'}).brand,'From Made with care');assert.equal(usedRows({brand:care,form:'bag'}).shape,'Paper bag');
  const tsx=readFileSync(new URL('../src/PackagingStepV3.tsx',import.meta.url),'utf8');
  for(const label of ['<dt>Colour</dt>','<dt>Fonts and band</dt>','<dt>Shape</dt>','Line on the pack'])assert.ok(tsx.includes(label),label);
  // The quote is no longer on the "What we used" card; it sits on each option, under "Line on the pack".
  const usedCard=tsx.slice(tsx.indexOf('<dl className="pv3-used">'),tsx.indexOf('</dl>'));assert.ok(!usedCard.includes('quote'));
  assert.ok(tsx.indexOf('Line on the pack')<tsx.indexOf('pv3-quote')&&tsx.indexOf('pv3-quote')<tsx.indexOf('{sourceLabel(o.why.label)}'));
- for(const v of Object.values(usedRows({brand,form:'cradle',reason:formReason(showcaseProductInfo)})))assert.ok(!v.includes('·'));
+ for(const v of Object.values(usedRows({brand,form:'cradle'})))assert.ok(!v.includes('·'));
 });

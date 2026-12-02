@@ -87,8 +87,8 @@ export function surfaceValues(i:{profile:FarmerProfile;product:ProductFacts;main
 }
 // Where the option's sentence came from, in the farmer's terms: “From your philosophy”.
 // The "What we used" rows: where the colour, the fonts and band, and the shape came from.
-export function usedRows(i:{brand:PackBrand;form:PackForm;reason:string}){
- return {colour:'From your photo',brand:`From your brand, ${i.brand.name}`,shape:[FORM_LABEL[i.form],i.reason].filter(Boolean).join(', ')};
+export function usedRows(i:{brand:PackBrand;form:PackForm}){
+ return {colour:'From your photo',brand:`From ${i.brand.name}`,shape:FORM_LABEL[i.form]};
 }
 export const sourceLabel=(label:string)=>`From ${label.replace(/^Your\b/,'your')}`;
 

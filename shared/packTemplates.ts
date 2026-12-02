@@ -103,8 +103,6 @@ function brandBandSvg(width:number,b:BrandBand,offsetX=0){
  return `<svg id="slot/brandband" x="0" y="0" width="${r1(width)}" height="22" overflow="hidden"><defs><pattern id="brandband-tile" patternUnits="userSpaceOnUse" x="${r1(offsetX)}" y="${r1(-(b.tileHeight-22)/2)}" width="${r1(tw)}" height="${r1(b.tileHeight)}"><g transform="scale(${r1(k)})">${b.tile}</g></pattern></defs><rect width="${r1(width)}" height="22" fill="${b.background}"/><rect width="${r1(width)}" height="22" fill="url(#brandband-tile)"/></svg>`;
 }
 const r1=(n:number)=>String(Math.round(n*1000)/1000);
-// The brand band on its own, as a standalone SVG strip (the packaging step's "What we used" sample).
-export const brandBandStrip=(width:number,b:BrandBand)=>uniqueIds(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r1(width)} 22" preserveAspectRatio="xMidYMid slice">${brandBandSvg(width,b)}</svg>`);
 // Several filled surfaces and forms share one page, so every id (and each url(#…)/href="#…" pointing at it) gets a per-call suffix.
 let idCount=0;
 export function uniqueIds(svg:string){
