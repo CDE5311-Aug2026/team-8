@@ -11,7 +11,7 @@
 <text id="slot/logo" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Oleo Script" font-size="20" letter-spacing="0em"><tspan x="56" y="56.25">Delima Orchard</tspan></text>
 <text id="slot/name" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Fraunces" font-size="92" font-weight="900" letter-spacing="-0.03em"><tspan x="28.0001" y="147.258">Pome-&#10;</tspan><tspan x="28.0001" y="231.258">granate</tspan></text>
 <text id="slot/fixed/quantity" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="31.9999" y="266.4">1 fruit</tspan></text>
-<rect id="art/rule-1" x="31.9999" y="280" width="336" height="1" fill="#5A1018" fill-opacity="0.4"/>
+<rect id="art/rule-1" x="31.9999" y="280" width="336" height="1" fill="#5A1018"/>
 <text id="label/quantity" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="31.9999" y="304.68">Quantity</tspan></text>
 <text id="slot/fixed/quantity_2" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="31.9999" y="325.4">1 fruit</tspan></text>
 <text id="label/origin" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="200" y="304.68">Origin</tspan></text>

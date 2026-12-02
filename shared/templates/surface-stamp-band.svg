@@ -6,7 +6,7 @@
 <rect id="art/rule-2" x="16" y="31" width="1248" height="1" fill="#5A1018"/>
 <rect id="art/rule-3" x="16" y="168" width="1248" height="1" fill="#5A1018"/>
 <rect id="art/rule-4" x="16" y="172" width="1248" height="1" fill="#5A1018"/>
-<rect id="art/rule-5" x="427" y="38" width="1" height="124" fill="#5A1018" fill-opacity="0.35"/>
+<rect id="art/rule-5" x="427" y="38" width="1" height="124" fill="#5A1018"/>
 <text id="slot/line" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="21" letter-spacing="0em"><tspan x="32" y="59.56">&#x201c;Let each fruit ripen on the tree, and </tspan><tspan x="32" y="87.56">pick it only when it is ready.&#x201d;</tspan></text>
 <text id="slot/line/by" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="32" y="154.68">Mei, Delima Orchard</tspan></text>
 <g id="brand/mark">
@@ -18,7 +18,7 @@
 <text id="slot/logo" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Oleo Script" font-size="26" letter-spacing="0em"><tspan x="574" y="60.125">Delima Orchard</tspan></text>
 <text id="slot/name" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Fraunces" font-size="59" font-weight="900" letter-spacing="-0.01em"><tspan x="448" y="124.328">Pomegranate</tspan></text>
 <text id="slot/fixed/quantity" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="621" y="158.4">1 fruit</tspan></text>
-<rect id="art/rule-info" x="853" y="38" width="1" height="124" fill="#5A1018" fill-opacity="0.35"/>
+<rect id="art/rule-info" x="853" y="38" width="1" height="124" fill="#5A1018"/>
 <text id="label/quantity" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="885" y="54.68">Quantity</tspan></text>
 <text id="slot/fixed/quantity_2" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="885" y="75.4">1 fruit</tspan></text>
 <text id="label/origin" fill="#5A1018" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="1077" y="54.68">Origin</tspan></text>

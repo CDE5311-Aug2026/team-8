@@ -236,7 +236,7 @@ export function composeForm(formSvg:string,form:PackForm,surfaceSvg:string,photo
   // Full-width rules (the stamp layout's double lines) and strips (the split layout's cream strip) run on across the band.
   const rules=[...surfaceSvg.matchAll(/<rect id="(?:art\/rule-[^"]*|fill\/strip[^"]*)"([^>]*)\/>/g)].map(m=>m[1]).filter(r=>num(r,'width')>=1000&&num(r,'y')>=f.y)
    .map(r=>{const y0=at(num(r,'y')),y1=num(r,'y')+num(r,'height')>=f.y+f.h?b.y+b.h:at(num(r,'y')+num(r,'height'));
-    return `<rect x="${r1(b.x)}" y="${r1(y0)}" width="${r1(b.w)}" height="${r1(y1-y0)}" fill="${attr(r,'fill')}"${attr(r,'fill-opacity')?` fill-opacity="${attr(r,'fill-opacity')}"`:''}/>`;}).join('');
+    return `<rect x="${r1(b.x)}" y="${r1(y0)}" width="${r1(b.w)}" height="${r1(y1-y0)}" fill="${attr(r,'fill')}"/>`;}).join('');
   const band=surfaceSvg.match(/<pattern id="brandband-tile[^"]*"[^>]*\swidth="([\d.]+)" height="([\d.]+)"><g transform="scale\(([\d.]+)\)">([\s\S]*?)<\/g><\/pattern><\/defs><rect [^>]*fill="(#[0-9a-fA-F]{6})"/);
   let brand='';
   if(band){

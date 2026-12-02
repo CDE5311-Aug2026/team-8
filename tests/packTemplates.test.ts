@@ -296,3 +296,14 @@ test('review I3: on the cradle the three options read as three different packs',
  const flat=fillSurface(read('surface-split-band'),branded('Orchard warmth')).svg;
  for(const id of ['slot/logo','slot/name','slot/fixed/quantity'])assert.notEqual(attr(element(flat,id)![1],'fill')!.toLowerCase(),'#fbf6ea',id);
 });
+
+test('fix round 2: every rule and hairline is solid, main on cream or cream on main, never a see-through main',()=>{
+ for(const layout of layouts)for(const kind of ['band','sticker']){
+  const raw=read(`surface-${layout}-${kind}`);
+  for(const m of raw.matchAll(/<rect id="art\/rule[^"]*"([^>]*)\/>/g))assert.ok(!/opacity/.test(m[1]),`${layout}-${kind}: ${m[0]}`);
+  const svg=fillSurface(raw,branded('Orchard warmth')).svg;
+  for(const m of svg.matchAll(/<rect id="art\/rule[^"]*"([^>]*)\/>/g))assert.ok(!/opacity/.test(m[1]),`${layout}-${kind} filled`);
+  const form=composeForm(read(kind==='band'?'form-cradle':'form-bag'),kind==='band'?'cradle':'bag',svg,'p.png');
+  assert.ok(!/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" fill="#[0-9a-fA-F]{6}" fill-opacity/.test(form),`${layout}-${kind} on its form`);
+ }
+});

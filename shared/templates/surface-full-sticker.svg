@@ -12,7 +12,7 @@
 <text id="slot/name" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Fraunces" font-size="50" font-weight="900" letter-spacing="-0.01em"><tspan x="34" y="143.075">Pomegranate</tspan></text>
 <text id="slot/fixed/quantity" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="181" y="178.4">1 fruit</tspan></text>
 <text id="slot/line" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="14" letter-spacing="0em"><tspan x="50.0743" y="208.54">&#x201c;Let each fruit ripen on the tree, and pick it only </tspan><tspan x="147.575" y="227.54">when it is ready.&#x201d;</tspan></text>
-<rect id="art/rule-info" x="24" y="258" width="352" height="1" fill="#FBF6EA" fill-opacity="0.45"/>
+<rect id="art/rule-info" x="24" y="258" width="352" height="1" fill="#FBF6EA"/>
 <text id="label/quantity" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="40" y="284.68">Quantity</tspan></text>
 <text id="slot/fixed/quantity_2" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="15" font-weight="600" letter-spacing="0em"><tspan x="40" y="305.4">1 fruit</tspan></text>
 <text id="label/origin" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="208" y="284.68">Origin</tspan></text>

@@ -2,8 +2,8 @@
 <g id="surface/full/band">
 <rect width="1280" height="180" fill="#5A1018"/>
 <rect id="slot/brandband" width="1280" height="22" fill="#5A1018"/>
-<rect id="art/rule-1" x="427" y="38" width="1" height="124" fill="#FBF6EA" fill-opacity="0.35"/>
-<rect id="art/rule-2" x="853" y="38" width="1" height="124" fill="#FBF6EA" fill-opacity="0.35"/>
+<rect id="art/rule-1" x="427" y="38" width="1" height="124" fill="#FBF6EA"/>
+<rect id="art/rule-2" x="853" y="38" width="1" height="124" fill="#FBF6EA"/>
 <text id="slot/line" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="21" letter-spacing="0em"><tspan x="32" y="59.56">&#x201c;Let each fruit ripen on the tree, and </tspan><tspan x="32" y="87.56">pick it only when it is ready.&#x201d;</tspan></text>
 <text id="slot/line/by" fill="#FBF6EA" style="white-space: pre" xml:space="preserve" font-family="Instrument Sans" font-size="13" letter-spacing="0em"><tspan x="32" y="154.68">Mei, Delima Orchard</tspan></text>
 <g id="brand/mark">
