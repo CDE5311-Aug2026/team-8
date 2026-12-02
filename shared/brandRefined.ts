@@ -1,4 +1,6 @@
-import {farmBrandRanking,farmBrandAnchor} from './brandFarmContext.ts';
+import {farmBrandRanking,farmBrandAnchor,farmThemeRanking} from './brandFarmContext.ts';
+import {BRAND_CREAM,BRAND_PALETTE_LIBRARY,textOnMain} from './brandPalettes.ts';
+import {isLookTheme,themePalettes,typeSystemLabel,TYPE_SYSTEMS,PATTERN_NAME,type Face,type LookTheme} from './brandLook.ts';
 import {liftSaturation,type Swatch} from './packColour.ts';
 import {PACK_CREAM} from './packaging.ts';
 import {signature,validProfile,type BrandKit,type FarmerProfile} from './branding.ts';
@@ -19,14 +21,20 @@ export const brandMarks=['Leaf','Sprout','Plant','Seed','Sun','Flower'] as const
 export const brandPatterns=['Leaf line','Dots','Lines','Plain'] as const;
 export const brandTabs=['Colour','Type','Logo','Pattern'] as const;
 export type BrandTab=typeof brandTabs[number];
-export type BrandSelection={palette:number;font:number;mark:number;pattern:number;signature?:string};
-export type BrandLook={name:string;selection:BrandSelection;reason:string};
+// A theme look (spec 2026-12-02) adds four optional choices on top of the original four: a set from the palette
+// library, the theme's type system, the theme's pattern tile, and a wordmark without a mark. Changing a tab drops
+// only that tab's theme choice, so the other choices stay.
+export type BrandSelection={palette:number;font:number;mark:number;pattern:number;signature?:string;library?:number;typeSystem?:LookTheme;tile?:LookTheme;wordmark?:true};
+export type BrandLook={name:string;selection:BrandSelection;reason:string;theme?:string;source?:{label:string;quote:string}};
 export type RefinedBrandWork={version:1;sourceSignature:string;stage:'looks'|'tune'|'kit';tab:BrandTab;looks:BrandLook[];selected:number;selection:BrandSelection;directionRequest:string;requests:Record<BrandTab,string>;farmPalette?:Swatch[]};
 export type RefinedBrandKit=BrandKit&{headingFont:string;bodyFont:'Figtree';preferences:string;refined:{version:1;selection:BrandSelection;contrast:Record<string,string>;farmPalette?:Swatch[]}};
-export function validBrandSelection(value:unknown):value is BrandSelection{if(!value||typeof value!=='object')return false;const s=value as BrandSelection;if(s.signature!==undefined&&(typeof s.signature!=='string'||!/^#[0-9a-f]{6}$/i.test(s.signature)))return false;return ([['palette',brandPalettes.length],['font',brandLogoFonts.length],['mark',6],['pattern',4]] as const).every(([key,max])=>Number.isInteger(s[key])&&s[key]>=0&&s[key]<max);}
+export function validBrandSelection(value:unknown):value is BrandSelection{if(!value||typeof value!=='object')return false;const s=value as BrandSelection;if(s.signature!==undefined&&(typeof s.signature!=='string'||!/^#[0-9a-f]{6}$/i.test(s.signature)))return false;
+ if(s.library!==undefined&&!(Number.isInteger(s.library)&&s.library>=0&&s.library<BRAND_PALETTE_LIBRARY.length))return false;
+ if((s.typeSystem!==undefined&&!isLookTheme(s.typeSystem))||(s.tile!==undefined&&!isLookTheme(s.tile))||(s.wordmark!==undefined&&s.wordmark!==true))return false;return ([['palette',brandPalettes.length],['font',brandLogoFonts.length],['mark',6],['pattern',4]] as const).every(([key,max])=>Number.isInteger(s[key])&&s[key]>=0&&s[key]<max);}
 const mixHex=(a:string,b:string,t:number)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
-export function brandColours(selection:BrandSelection):{name:string;main:string;light:string}{
+export function brandColours(selection:BrandSelection):{name:string;main:string;light:string;ink?:string;accent?:string;text?:string}{
  if(selection.signature){const main=liftSaturation(selection.signature);return {name:'Your colour',main,light:mixHex(main,PACK_CREAM,.85)};}
+ if(selection.library!==undefined){const set=BRAND_PALETTE_LIBRARY[selection.library];return {name:set.name,main:set.main,light:BRAND_CREAM.toLowerCase(),ink:set.ink,accent:set.accent,text:textOnMain(set)};}
  const p=brandPalettes[selection.palette];return {name:p.name,main:p.main,light:p.light};
 }
 const hueOf=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return {r,g,b};};
@@ -40,7 +48,17 @@ export function brandSignatureOptions(farmPalette:Swatch[]):string[]{
  return out;
 }
 export function validFarmPalette(value:unknown):value is Swatch[]{return Array.isArray(value)&&value.length<=8&&value.every(w=>!!w&&typeof w==='object'&&typeof (w as Swatch).hex==='string'&&/^#[0-9a-f]{6}$/i.test((w as Swatch).hex)&&typeof (w as Swatch).share==='number'&&(w as Swatch).share>=0&&(w as Swatch).share<=1);}
-export function withPreset(selection:BrandSelection,palette:number):BrandSelection{const {signature:_drop,...rest}=selection;return {...rest,palette};}
+export function withPreset(selection:BrandSelection,palette:number):BrandSelection{const {signature:_drop,library:_set,...rest}=selection;return {...rest,palette};}
+// Text colour on the brand's main colour: the library set's own choice, else the readable one of light and dark.
+export function brandMainInk(selection:BrandSelection){const p=brandColours(selection);return p.text??readableBrandInk(p.main,p.light);}
+// The face the farm name is set in, and its name as the farmer sees it.
+export function brandLogoFace(selection:BrandSelection):Face{return selection.typeSystem?TYPE_SYSTEMS[selection.typeSystem].logo:{family:brandLogoFonts[selection.font],weight:400};}
+export function brandFontName(selection:BrandSelection){return selection.typeSystem?typeSystemLabel(selection.typeSystem):brandLogoFonts[selection.font];}
+// Drops the theme choice that a tab's own pick replaces.
+export function withoutTheme(selection:BrandSelection,tab:BrandTab):BrandSelection{
+ const key=tab==='Colour'?'library':tab==='Type'?'typeSystem':tab==='Logo'?'wordmark':'tile';
+ const {[key]:_drop,...rest}=selection;return rest as BrandSelection;
+}
 // Applies a finished photo-palette extraction. Only the 'looks' stage gets photo signatures; later stages keep their selection so saved work restores unchanged.
 export function applyFarmPalette(work:RefinedBrandWork,profile:FarmerProfile,swatches:Swatch[]):RefinedBrandWork{
  if(work.farmPalette||!swatches.length)return work;
@@ -76,16 +94,46 @@ export function rankedBrandOptions(profile:FarmerProfile,tab:BrandTab,request=''
  if(tab==='Pattern'){if(/dot|simple/.test(q))prefer(1);if(/line|bold/.test(q))prefer(2);if(/no pattern|plain|none/.test(q))prefer(3);if(/hand.drawn|leaf/.test(q))prefer(0);}
  return order;
 }
+// Based on your philosophy: “…”. The quote is the farmer's own sentence, unchanged.
+export const lookReason=(source:{label:string;quote:string})=>`Based on ${source.label.replace(/^Your\b/,'your')}: “${source.quote}”`;
+// The three looks are the farm's three highest-scoring themes, named after the theme and explained by the sentence
+// that scored it. The three themes with a type system get a palette-library set from the photo hues, their type
+// system, their pattern tile and a wordmark. Other themes keep the original font, mark and pattern ranking.
+// A farm with fewer than three themes keeps the original look in the remaining places.
 export function makeBrandLooks(profile:FarmerProfile,request='',farmPalette:Swatch[]=[]):BrandLook[]{
+ const base=originalLooks(profile,request,farmPalette);
+ const themes=farmThemeRanking(profile,request).slice(0,3);
+ const palettes=themePalettes(themes.map(t=>t.name),farmPalette);
+ return base.map((look,index)=>{
+  const t=themes[index];if(!t)return look;
+  const source={label:t.evidence.label,quote:t.evidence.text},named={name:t.name,theme:t.name,source,reason:lookReason(source)};
+  // Here the request re-ranks the original options, so the reason says so.
+  if(!isLookTheme(t.name))return {...look,...named,reason:named.reason+(request.trim()&&source.label!=='Your request'?`. You asked for “${request.trim().slice(0,100)}”.`:'')};
+  const {signature:_photo,...rest}=look.selection;
+  return {...named,selection:{...rest,library:palettes[t.name],typeSystem:t.name,tile:t.name,wordmark:true}};
+ });
+}
+function originalLooks(profile:FarmerProfile,request='',farmPalette:Swatch[]=[]):BrandLook[]{
  validProfile(profile);const colours=rankedBrandOptions(profile,'Colour',request);let fonts=rankedBrandOptions(profile,'Type',request);
  if(!/clean|modern|simple|hand|warm|family|craft/.test(request.toLowerCase())){const script=fonts.find(v=>v<cleanLogoFontStart)!,clean=fonts.find(v=>v>=cleanLogoFontStart)!,mid=fonts.find(v=>v!==script&&v!==clean)!;fonts=[script,mid,clean,...fonts.filter(v=>![script,mid,clean].includes(v))];}
  const signatures=brandSignatureOptions(farmPalette);const marks=rankedBrandOptions(profile,'Logo',request);const patterns=rankedBrandOptions(profile,'Pattern',request);
  return [0,1,2].map(index=>{const selection:BrandSelection={palette:colours[index],font:fonts[index],mark:marks[index],pattern:patterns[index],...(signatures.length?{signature:signatures[index%signatures.length]}:{})};return {name:lookNames[index],selection,reason:brandLookReason(profile,selection,index,request)};});
 }
 export function newRefinedBrandWork(profile:FarmerProfile,brand:BrandKit|null=null):RefinedBrandWork{const looks=makeBrandLooks(profile);return {version:1,sourceSignature:signature(profile),stage:isRefinedBrand(brand)?'kit':'looks',tab:'Colour',looks,selected:0,selection:isRefinedBrand(brand)?{...brand.refined.selection}:looks[0].selection,directionRequest:'',requests:{Colour:'',Type:'',Logo:'',Pattern:''}};}
-export function restoreRefinedBrandWork(value:unknown,profile:FarmerProfile):RefinedBrandWork|null{try{const work=value as RefinedBrandWork;if(!work||work.version!==1||work.sourceSignature!==signature(profile)||!['looks','tune','kit'].includes(work.stage)||!brandTabs.includes(work.tab)||!validBrandSelection(work.selection)||!Number.isInteger(work.selected)||work.selected<0||work.selected>2||!Array.isArray(work.looks)||work.looks.length!==3||work.looks.some(look=>!look||!validBrandSelection(look.selection)||typeof look.name!=='string'||look.name.length>120||typeof look.reason!=='string'||look.reason.length>2000)||typeof work.directionRequest!=='string'||work.directionRequest.length>2500||!work.requests||brandTabs.some(tab=>typeof work.requests[tab]!=='string'||work.requests[tab].length>2500))return null;const {farmPalette,...rest}=work;return {...rest,...(validFarmPalette(farmPalette)?{farmPalette}:{}),looks:work.looks.map((look,index)=>({...look,name:lookNames[index],reason:brandLookReason(profile,look.selection,index,work.directionRequest)}))};}catch{return null;}}
+export function restoreRefinedBrandWork(value:unknown,profile:FarmerProfile):RefinedBrandWork|null{try{const work=value as RefinedBrandWork;if(!work||work.version!==1||work.sourceSignature!==signature(profile)||!['looks','tune','kit'].includes(work.stage)||!brandTabs.includes(work.tab)||!validBrandSelection(work.selection)||!Number.isInteger(work.selected)||work.selected<0||work.selected>2||!Array.isArray(work.looks)||work.looks.length!==3||work.looks.some(look=>!look||!validBrandSelection(look.selection)||typeof look.name!=='string'||look.name.length>120||typeof look.reason!=='string'||look.reason.length>2000)||typeof work.directionRequest!=='string'||work.directionRequest.length>2500||!work.requests||brandTabs.some(tab=>typeof work.requests[tab]!=='string'||work.requests[tab].length>2500))return null;const {farmPalette,...rest}=work;const palette=validFarmPalette(farmPalette)?farmPalette:undefined;
+ // Names and reasons are always re-derived from the profile; a theme look saved before its theme had a type system takes the current selection.
+ const fresh=makeBrandLooks(profile,work.directionRequest,palette);
+ return {...rest,...(palette?{farmPalette:palette}:{}),looks:work.looks.map((look,index)=>{const f=fresh[index];
+  if(!f.theme)return {name:lookNames[index],selection:look.selection,reason:brandLookReason(profile,look.selection,index,work.directionRequest)};
+  return {name:f.name,theme:f.theme,source:f.source,reason:f.reason,selection:isLookTheme(f.theme)&&look.selection.typeSystem!==f.theme?f.selection:look.selection};
+ })};}catch{return null;}}
 export function makeRefinedBrand(work:RefinedBrandWork,profile:FarmerProfile):RefinedBrandKit{
  validProfile(profile);if(!validBrandSelection(work.selection))throw new Error('Choose an approved brand option.');const s=work.selection,p=brandColours(s);
- const contrast={main:readableBrandInk(p.main,p.light),light:readableBrandInk(p.light,p.main),white:readableBrandInk('#ffffff',p.main)};
- return {origin:'sample',image:null,imageSource:'none',profileSignature:signature(profile),concept:{id:'refined-'+[s.palette,s.font,s.mark,s.pattern].join('-')+(s.signature?'-'+s.signature.slice(1):''),name:work.looks[work.selected].name,tagline:profile.farmName,rationale:work.looks[work.selected].reason,colors:[p.main,p.light,'#1a1a18'],typography:[5,7,8].includes(s.font)?'serif':'sans',packaging:`${brandMarks[s.mark]} mark · ${brandPatterns[s.pattern]} pattern`,imagePrompt:'Local brand board using approved colours, logo font, mark and pattern. No generated artwork.'},headingFont:brandLogoFonts[s.font],bodyFont:'Figtree',preferences:[work.directionRequest,...Object.values(work.requests)].filter(Boolean).join('\n'),refined:{version:1,selection:s.signature?{...s}:{palette:s.palette,font:s.font,mark:s.mark,pattern:s.pattern},contrast,...(s.signature&&work.farmPalette&&validFarmPalette(work.farmPalette)?{farmPalette:work.farmPalette}:{})}};
+ const contrast={main:brandMainInk(s),light:readableBrandInk(p.light,p.main),white:readableBrandInk('#ffffff',p.main)};
+ // Only the choices that are set are kept, so an original selection is stored exactly as before.
+ const kept=Object.fromEntries(Object.entries(s).filter(([,value])=>value!==undefined)) as BrandSelection;
+ const id='refined-'+[s.palette,s.font,s.mark,s.pattern].join('-')+(s.signature?'-'+s.signature.slice(1):'')+(s.library!==undefined?'-l'+s.library:'')+(s.typeSystem?'-t'+s.typeSystem.replace(/\W+/g,'').toLowerCase():'')+(s.tile?'-p'+s.tile.replace(/\W+/g,'').toLowerCase():'')+(s.wordmark?'-w':'');
+ const typography=s.typeSystem?(s.typeSystem==='Fresh from the farm'?'sans':'serif'):[5,7,8].includes(s.font)?'serif':'sans';
+ const packaging=s.typeSystem||s.tile||s.wordmark?`${s.wordmark?'Wordmark':brandMarks[s.mark]+' mark'} with ${s.tile?PATTERN_NAME[s.tile].toLowerCase():brandPatterns[s.pattern].toLowerCase()} pattern`:`${brandMarks[s.mark]} mark · ${brandPatterns[s.pattern]} pattern`;
+ return {origin:'sample',image:null,imageSource:'none',profileSignature:signature(profile),concept:{id,name:work.looks[work.selected].name,tagline:profile.farmName,rationale:work.looks[work.selected].reason,colors:[p.main,p.light,p.ink??'#1a1a18'],typography,packaging,imagePrompt:'Local brand board using approved colours, logo font, mark and pattern. No generated artwork.'},headingFont:brandLogoFace(s).family,bodyFont:'Figtree',preferences:[work.directionRequest,...Object.values(work.requests)].filter(Boolean).join('\n'),refined:{version:1,selection:kept,contrast,...(s.signature&&work.farmPalette&&validFarmPalette(work.farmPalette)?{farmPalette:work.farmPalette}:{})}};
 }

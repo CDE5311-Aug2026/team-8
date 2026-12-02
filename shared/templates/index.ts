@@ -20,3 +20,8 @@ export const SURFACE_TEMPLATES:Record<PackLayoutV3,Record<'band'|'sticker',strin
  type:{band:typeBand,sticker:typeSticker},
 };
 export const FORM_TEMPLATES:Record<PackForm,string>={cradle,bag,tray,box};
+import orchardTile from './patterns/pattern-orchard-warmth.svg?raw';
+import careTile from './patterns/pattern-made-with-care.svg?raw';
+import freshTile from './patterns/pattern-fresh-from-the-farm.svg?raw';
+// The brand pattern tiles (Figma nodes 26:44, 26:130, 26:204), keyed by theme.
+export const PATTERN_TILES:Record<'Orchard warmth'|'Made with care'|'Fresh from the farm',string>={'Orchard warmth':orchardTile,'Made with care':careTile,'Fresh from the farm':freshTile};

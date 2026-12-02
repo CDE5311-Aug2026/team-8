@@ -136,3 +136,17 @@
 .refined-photo-colours button.selected{border-color:#1a1a18}
 @media (hover:hover){.refined-photo-colours button:hover{transform:scale(1.06)}}
 .refined-photo-colours button:focus-visible{outline:2px solid #1a1a18;outline-offset:3px}
+/* Theme look board (palettes.png, type.png): wordmark on main, pattern band, four colour chips. */
+.look-board{display:flex;flex-direction:column;min-width:0;width:100%;font-family:'Figtree',sans-serif;color:#1a1a18}
+.look-board-mark{display:flex;align-items:center;min-height:112px;padding:14px 20px}
+.look-board-mark>span{font-size:38px;line-height:.98;max-width:6.4em;overflow-wrap:anywhere;text-wrap:balance}
+.look-board-pattern{display:block;height:84px;background-position:center;background-repeat:repeat}
+.look-board-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px 2px}
+.look-board-chips>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.look-board-chips i{display:block;height:28px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(26,26,24,.12)}
+.look-board-chips small{font:400 11px/14px 'Figtree',sans-serif;color:#3b3b38}
+.look-tile{display:block;background-position:center;background-repeat:repeat}
+.look-tile-focus{height:180px;border-radius:12px}
+.refined-kit-logos>.look-tile{flex:0 0 80px;height:80px;border-radius:12px}
+.refined-direction-source{display:flex;flex-direction:column;gap:2px}
+.refined-direction-source>q{quotes:'“' '”';color:#1a1a18}

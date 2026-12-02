@@ -1,4 +1,11 @@
-// Fonts the three demo packaging options use (and Mei's logo font). Imported only here, by the demo packaging step.
+// Fonts the demo packaging uses: the brand type systems (brandLook.ts), plus the faces older saved designs refer to.
+// Imported only here, by the demo packaging step.
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/caprasimo/latin-400.css';
+import '@fontsource/hanken-grotesk/latin-400.css';
+import '@fontsource/hanken-grotesk/latin-600.css';
 import '@fontsource/fraunces/latin-900.css';
 import '@fontsource/instrument-sans/latin-400.css';
 import '@fontsource/instrument-sans/latin-600.css';
@@ -21,10 +28,23 @@ import archivo400 from '@fontsource/archivo/files/archivo-latin-400-normal.woff2
 import archivo600 from '@fontsource/archivo/files/archivo-latin-600-normal.woff2?url';
 import archivo900 from '@fontsource/archivo/files/archivo-latin-900-normal.woff2?url';
 import oleoScript400 from '@fontsource/oleo-script/files/oleo-script-latin-400-normal.woff2?url';
+import frauncesFull from '@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2?url';
+import frauncesFullItalic from '@fontsource-variable/fraunces/files/fraunces-latin-full-italic.woff2?url';
+import archivoWdth from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import caprasimo400 from '@fontsource/caprasimo/files/caprasimo-latin-400-normal.woff2?url';
+import hanken400 from '@fontsource/hanken-grotesk/files/hanken-grotesk-latin-400-normal.woff2?url';
+import hanken600 from '@fontsource/hanken-grotesk/files/hanken-grotesk-latin-600-normal.woff2?url';
 import {fontFacesUsed} from './packStepV3';
 
-type Face={family:string;weight:number;style:'normal'|'italic';url:string};
+// Variable faces carry their weight (and width) range, so one file serves every weight the type system asks for.
+type Face={family:string;weight:number;style:'normal'|'italic';url:string;weights?:string;stretch?:string};
 const FACES:Face[]=[
+ {family:'Fraunces Variable',weight:400,style:'normal',url:frauncesFull,weights:'100 900'},
+ {family:'Fraunces Variable',weight:400,style:'italic',url:frauncesFullItalic,weights:'100 900'},
+ {family:'Archivo Variable',weight:400,style:'normal',url:archivoWdth,weights:'100 900',stretch:'62% 125%'},
+ {family:'Caprasimo',weight:400,style:'normal',url:caprasimo400},
+ {family:'Hanken Grotesk',weight:400,style:'normal',url:hanken400},
+ {family:'Hanken Grotesk',weight:600,style:'normal',url:hanken600},
  {family:'Fraunces',weight:900,style:'normal',url:fraunces900},
  {family:'Instrument Sans',weight:400,style:'normal',url:instrumentSans400},
  {family:'Instrument Sans',weight:600,style:'normal',url:instrumentSans600},
@@ -46,7 +66,7 @@ const dataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const r=new Fi
 // An SVG shown as an <img> or opened outside the app cannot use the page's fonts, so the faces it uses are embedded in it.
 export async function svgWithFonts(svg:string):Promise<string>{
  const faces=[...new Set(fontFacesUsed(svg).map(closest).filter((f):f is Face=>!!f))];
- const rules=await Promise.all(faces.map(async f=>`@font-face{font-family:'${f.family}';font-style:${f.style};font-weight:${f.weight};src:url(${await dataUrl(await (await fetch(f.url)).blob())}) format('woff2')}`));
+ const rules=await Promise.all(faces.map(async f=>`@font-face{font-family:'${f.family}';font-style:${f.style};font-weight:${f.weights??f.weight};${f.stretch?`font-stretch:${f.stretch};`:''}src:url(${await dataUrl(await (await fetch(f.url)).blob())}) format('woff2')}`));
  return svg.replace(/(<svg\b[^>]*>)/,`$1<style>${rules.join('')}</style>`);
 }
 export const svgImageWithFonts=async(svg:string)=>`data:image/svg+xml;charset=utf-8,${encodeURIComponent(await svgWithFonts(svg))}`;

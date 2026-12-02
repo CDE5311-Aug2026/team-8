@@ -87,12 +87,25 @@ test('no line removes the line and its attribution',()=>{
  }
 });
 test('the line re-wraps inside its box',()=>{
- const r=fillSurface(read('surface-full-band'),mei({line:'Let each fruit ripen on the tree, and pick it only when it is ready, then carry it to the market by hand.'}),(t,_f,size)=>t.length*size*.5);
+ const r=fillSurface(read('surface-full-band'),mei({line:'Let each fruit ripen on the tree, and pick it only when it is ready.'}),(t,_f,size)=>t.length*size*.5);
  const tspans=[...element(r.svg,'slot/line')![2].matchAll(/<tspan x="([^"]+)" y="([^"]+)">([^<]*)<\/tspan>/g)];
- assert.ok(tspans.length>=3);
+ assert.ok(tspans.length>=2&&tspans.length<=3);
  for(const t of tspans)assert.ok(t[3].length*21*.5<=363,t[3]);
- assert.equal(tspans[0][1],'32');assert.equal(tspans[0][2],'49.56');
+ // The band content sits 10px lower than Figma's, below the 22px brand band.
+ assert.equal(tspans[0][1],'32');assert.equal(tspans[0][2],'59.56');
  assert.equal(Number(tspans[1][2])-Number(tspans[0][2]),28);
+});
+test('a long line steps its size down to stay within three lines, and never runs into the attribution',()=>{
+ const long='We still pick every fruit by hand when the skin turns deep red, and bring them to the Sunday market ourselves.';
+ for(const s of surfaces.filter(x=>x.layout!=='type')){
+  const r=fillSurface(s.svg,mei({line:long}),(t,_f,size)=>t.length*size*.5);
+  const line=element(r.svg,'slot/line')!,size=Number(attr(line[1],'font-size'));
+  const tspans=[...line[2].matchAll(/<tspan x="[^"]+" y="([^"]+)">([^<]*)<\/tspan>/g)];
+  assert.ok(tspans.length<=3,`${s.name} ${tspans.length} lines`);
+  const box=s.kind==='band'?363:336;
+  for(const t of tspans)assert.ok(t[2].length*size*.5<=box,`${s.name} ${t[2]}`);
+  if(s.kind==='band'){const by=element(r.svg,'slot/line/by')!;const byY=Number(by[2].match(/y="([^"]+)"/)![1]);assert.ok(Number(tspans.at(-1)![1])<=byY-13-4,`${s.name} clears the attribution`);}
+ }
 });
 test('label values wrap within their column',()=>{
  const r=fillSurface(read('surface-full-sticker'),mei({fixed:{quantity:'1 fruit',ingredients:'Pomegranate seeds, juice and a little peel',allergens:'None',origin:'Lim Chu Kang'}}),(t,_f,size)=>t.length*size*.55);
@@ -127,34 +140,31 @@ test('every text and background pair passes 4.5 on all 8 surfaces, grey main inc
   }
  }
 });
-test('light is derived from main: a pale tint of the same colour, only ever lightened toward cream',()=>{
- const cream='#fbf6ea';
+test('cream is the only light colour: no info panel and no pale tint of main on any surface',()=>{
  for(const main of ['#808080','#f4e04d','#9ad1d4','#5a1018','#2f5d3a']){
   const c=packColours({main,accent:main});
-  assert.ok(contrastRatio(c.main,c.light)>=4.5,`${main}`);
-  assert.ok(contrastRatio(cream,c.main)>=4.5&&contrastRatio(c.accent,cream)>=4.5);
-  assert.notEqual(c.light,c.main);
-  // Main mixed toward cream: each channel lies between main and cream.
-  const ch=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  ch(c.light).forEach((v,i)=>{const lo=Math.min(ch(c.main)[i],ch(cream)[i]),hi=Math.max(ch(c.main)[i],ch(cream)[i]);assert.ok(v>=lo-1&&v<=hi+1,`${main} channel ${i}`);});
+  assert.equal(c.light,PACK_CREAM);
+  assert.ok(contrastRatio(PACK_CREAM,c.main)>=4.5&&contrastRatio(c.accent,PACK_CREAM)>=4.5,main);
  }
- // Starts 85% toward cream: for the template main this lands near Figma's #F3DCD6.
- const maroon=packColours({main:'#5a1018',accent:'#8f2926'}).light;
- const ch2=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
- ch2(maroon).forEach((v,i)=>assert.ok(Math.abs(v-ch2('#f3dcd6')[i])<=16,`${maroon} channel ${i}`));
- assert.ok(contrastRatio('#5a1018',maroon)>=4.5);
- // Never darker than the 85% start: every light is at least as close to cream as main mixed 85%.
- for(const main of ['#808080','#f4e04d','#9ad1d4','#5a1018','#2f5d3a']){const c=packColours({main,accent:main});
-  const lum=(h:string)=>ch2(h).reduce((a,b)=>a+b,0);const start=ch2(c.main).map((v,i)=>v+(ch2('#fbf6ea')[i]-v)*.85);
-  assert.ok(lum(c.light)>=start.reduce((a,b)=>a+b,0)-3,`${main} ${c.light}`);}
- // A grey main darkened only just past 4.5 on cream still gets a passing light (cream itself if need be).
- const grey=packColours({main:'#808080',accent:'#808080'});
- assert.ok(contrastRatio(grey.main,grey.light)>=4.5,grey.light);
- // A colour that already passes is kept, and green no longer gets the template's pink.
- assert.equal(packColours({main:'#5a1018',accent:'#8f2926'}).main,'#5a1018');
- const split=fillSurface(read('surface-split-band'),mei()).svg.toLowerCase();
- assert.ok(!split.includes('#f3dcd6'));
- assert.ok(split.includes(`fill="${packColours({main:'#2f5d3a',accent:'#8f2926'}).light}"`));
+ for(const s of surfaces){
+  assert.ok(!/label\/panel/.test(s.svg),`${s.name} has no info panel`);
+  assert.ok(!/#F3DCD6|#8F2926|#1D2B1F/i.test(s.svg),`${s.name} uses only main and cream`);
+  const out=fillSurface(s.svg,mei()).svg;
+  const fills=new Set([...out.matchAll(/<(?:rect|text)\b[^>]*\sfill="(#[0-9a-fA-F]{6})"/g)].map(m=>m[1].toLowerCase()));
+  const main=packColours(mei().colours).main;
+  for(const f of fills)assert.ok(f===main||f===PACK_CREAM,`${s.name} ${f}`);
+ }
+});
+test('the fixed info sits on the surface in its text colour: label above value',()=>{
+ for(const s of surfaces){
+  const out=fillSurface(s.svg,mei()).svg;
+  for(const key of ['origin','ingredients','allergens']){
+   const label=element(out,`label/${key}`)!,value=element(out,`slot/fixed/${key}`)!;
+   assert.equal(attr(label[1],'fill'),attr(value[1],'fill'),`${s.name} ${key}`);
+   const y=(m:RegExpMatchArray)=>Number(m[2].match(/y="([^"]+)"/)![1]);
+   assert.ok(y(label)<y(value),`${s.name} ${key} label above value`);
+  }
+ }
 });
 test('the default measure wraps the Mei band line as Figma does',()=>{
  const r=fillSurface(read('surface-full-band'),mei({fonts:THEME_STYLE['Orchard warmth'].fonts}));
@@ -198,19 +208,21 @@ for(const form of forms)for(const layout of layouts)test(`composeForm puts the $
  assert.ok(!hasId(noPhoto,'slot/line')||layout!=='type');
 });
 
-test('spec F: the pack colour is the photo colour darkened to a design target, keeping its hue',()=>{
+test('the pack colour keeps the photo hue and saturation, darkened only until cream text reaches 4.5',()=>{
  const hsl=(hex:string)=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
   if(!d)return {h:0,s:0,l};const s=d/(1-Math.abs(2*l-1));const h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:h*60,s,l};};
- for(const photo of ['#b0423f','#2f8f4e','#e0b040','#c8c8c8','#5a1018']){
-  const c=packColours({main:photo,accent:photo}),m=hsl(c.main),a=hsl(c.accent),p=hsl(photo);
-  assert.ok(m.l<=.225,`${photo} main ${c.main} L ${m.l}`);
-  assert.ok(a.l<=.365,`${photo} accent ${c.accent} L ${a.l}`);
-  assert.ok(m.s>=.44&&a.s>=.44,`${photo} saturation floor`);
+ for(const photo of ['#b0423f','#2f8f4e','#e0b040','#c8c8c8','#5a1018','#b42a22']){
+  const c=packColours({main:photo,accent:photo}),m=hsl(c.main),p=hsl(photo);
+  assert.ok(contrastRatio(PACK_CREAM,c.main)>=4.5,photo);
+  assert.ok(m.l<=p.l+.005,`${photo} is never lightened`);
+  if(p.s>=.45)assert.ok(Math.abs(m.s-p.s)<=.03,`${photo} saturation kept: ${c.main}`);else assert.ok(m.s>=.44,`${photo} saturation floor`);
   if(p.s>=.02){const dh=Math.min(Math.abs(m.h-p.h),360-Math.abs(m.h-p.h));assert.ok(dh<=4,`${photo} hue kept: ${c.main}`);}
-  assert.ok(contrastRatio(PACK_CREAM,c.main)>=4.5&&contrastRatio(c.accent,PACK_CREAM)>=4.5&&contrastRatio(c.main,c.light)>=4.5,photo);
+  // Only as dark as needed: one step lighter would fail on cream (or it is the photo colour itself).
+  if(c.main!==photo.toLowerCase())assert.ok(contrastRatio(PACK_CREAM,c.main)<4.8,`${photo} darkened no further than needed: ${c.main}`);
  }
- // The live photo colour of the demo pomegranate is far darker on the pack than in the photo.
- assert.ok(contrastRatio(PACK_CREAM,packColours({main:'#b0423f',accent:'#b0423f'}).main)>=10);
+ // The demo pomegranate already reads on cream, so it stays as bright as in the photo; the approved pomegranate red too.
+ assert.equal(packColours({main:'#b0423f',accent:'#b0423f'}).main,'#b0423f');
+ assert.equal(packColours({main:'#b42a22',accent:'#b42a22'}).main,'#b42a22');
 });
 
 test('packColours never returns pure black or pure white, whatever the input',()=>{
@@ -218,4 +230,48 @@ test('packColours never returns pure black or pure white, whatever the input',()
   const c=packColours({main,accent:main});
   for(const v of [c.main,c.accent,c.light])assert.ok(v!=='#000000'&&v!=='#ffffff',`${main} gave ${v}`);
  }
+});
+
+// ---- Brand band, wordmark and type-system faces (spec 2026-12-02) ----
+import {TYPE_SYSTEMS,PATTERN_FILE,brandBandFor,type LookTheme} from '../shared/brandLook.ts';
+import {BRAND_PALETTE_LIBRARY} from '../shared/brandPalettes.ts';
+const tileOf=(t:LookTheme)=>readFileSync(new URL(`../shared/templates/patterns/${PATTERN_FILE[t]}.svg`,import.meta.url),'utf8');
+const facesOf=(t:LookTheme)=>{const s=TYPE_SYSTEMS[t];return {name:s.name.family,nameWeight:s.name.weight,body:s.bodyFace.family,line:s.line.family,faces:{logo:s.logo,name:s.name,line:s.line,body:s.bodyFace}};};
+const branded=(t:LookTheme,over:Partial<SurfaceValues>={})=>mei({logoFont:TYPE_SYSTEMS[t].logo.family,markSvg:'',fonts:facesOf(t),brand:brandBandFor(tileOf(t),t,BRAND_PALETTE_LIBRARY[0]),...over});
+
+test('every band and sticker has a 22px brand band slot, filled with the look’s pattern on its main colour',()=>{
+ for(const s of surfaces){
+  assert.match(s.svg,/<rect id="slot\/brandband" width="(1280|400)" height="22"/,s.name);
+  const out=fillSurface(s.svg,branded('Orchard warmth')).svg;
+  const band=out.match(/<svg id="slot\/brandband[^"]*" x="0" y="0" width="([\d.]+)" height="22"[\s\S]*?<\/svg>/);
+  assert.ok(band,s.name);assert.equal(band![1],s.kind==='band'?'1280':'400');
+  assert.ok(band![0].includes('fill="#b42a22"')&&band![0].includes('<pattern'),s.name);
+  // Without a brand the slot is simply left out.
+  assert.ok(!/slot\/brandband/.test(fillSurface(s.svg,mei()).svg),s.name);
+ }
+});
+test('a wordmark drops the mark and centres the farm name; the display face sets logo and name, the body face the rest',()=>{
+ for(const s of surfaces){
+  const out=fillSurface(s.svg,branded('Fresh from the farm')).svg;
+  assert.ok(!/id="brand\/mark/.test(out),s.name);
+  const logo=element(out,'slot/logo')!,name=element(out,'slot/name')!;
+  assert.equal(attr(logo[1],'font-family'),'Archivo Variable');assert.equal(attr(name[1],'font-weight'),'850');
+  assert.match(attr(name[1],'style')!,/font-stretch: 72%/);
+  assert.equal(text(out,'slot/name'),'POMEGRANATE');assert.equal(text(out,'slot/logo'),'DELIMA ORCHARD');
+  if(s.layout!=='type')assert.equal(attr(logo[1],'text-anchor'),'middle');
+  assert.equal(attr(element(out,'label/origin')![1],'font-family'),'Archivo Variable');
+ }
+ const orchard=fillSurface(read('surface-full-band'),branded('Orchard warmth')).svg;
+ assert.match(attr(element(orchard,'slot/name')![1],'style')!,/(?:'|&apos;)SOFT(?:'|&apos;) 100/);
+ assert.equal(attr(element(orchard,'slot/line')![1],'font-style'),'italic');
+ assert.equal(attr(element(orchard,'slot/fixed/origin')![1],'font-family'),'Instrument Sans');
+ const care=fillSurface(read('surface-stamp-band'),branded('Made with care')).svg;
+ assert.equal(attr(element(care,'slot/logo')![1],'font-family'),'Caprasimo');assert.equal(attr(element(care,'slot/line')![1],'font-family'),'Hanken Grotesk');
+});
+test('the brand band runs on around the band form with its own ids',()=>{
+ const ids=(svg:string)=>[...svg.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+ const out=composeForm(read('form-cradle'),'cradle',fillSurface(read('surface-full-band'),branded('Orchard warmth')).svg,'p.png');
+ assert.equal((out.match(/id="slot\/brandband/g)||[]).length,2);
+ const all=ids(out);assert.equal(new Set(all).size,all.length);
+ for(const m of out.matchAll(/url\(#([^)]+)\)/g))assert.ok(all.includes(m[1]),`dangling ${m[1]}`);
 });

@@ -49,8 +49,9 @@ export function farmBrandPrompts(profile:FarmerProfile,tab?:BrandTab){
 export const farmThemeNames=themes.map(theme=>theme.name);
 // Sentences as `matches` splits them; growing practices are separate items, so each one is quoted on its own.
 function sentences(label:string,text:string){return (label==='Your growing practices'?text.split(/,\s*/):text.split(/[.!?;\n]+/)).map(s=>s.trim()).filter(Boolean);}
-export function farmThemeRanking(profile:FarmerProfile):{name:string;score:number;evidence:{label:string;text:string}}[]{
- const items=evidence(profile);
+// A request typed to Sprout AI counts as the strongest evidence, so asking for a theme brings it to the front.
+export function farmThemeRanking(profile:FarmerProfile,request=''):{name:string;score:number;evidence:{label:string;text:string}}[]{
+ const items=[...evidence(profile),...(request.trim()?[{label:'Your request',text:request.trim(),weight:5}]:[])];
  return themes.map((theme,order)=>{
   const hits=items.filter(item=>matches(theme,item.text));
   const best=[...hits].sort((a,b)=>b.weight-a.weight)[0];

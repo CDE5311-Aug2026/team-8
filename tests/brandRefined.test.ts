@@ -11,8 +11,10 @@ test('farm philosophy and story change visual rankings, explanations and refinem
  const ecology={...heritage,story:'We grow with the surrounding ecosystem.',philosophy:'Biodiversity and regenerative soil guide every decision.'};
  const a=makeBrandLooks(heritage),b=makeBrandLooks(ecology);
  assert.notDeepEqual(a.map(look=>look.selection),b.map(look=>look.selection));
- assert.deepEqual(a.map(look=>look.name),['Hand-picked','Market fresh','Clean greens']);
- assert.equal(a[0].reason,'You grow Oranges. A soft, hand-written look.');
+ // Looks are the farm's top themes, explained by the sentence that scored them; a third place with no theme keeps the original look.
+ assert.deepEqual(a.map(look=>look.name),['Rooted in tradition','Orchard warmth','Clean greens']);
+ assert.equal(a[0].reason,'Based on your philosophy: “We keep traditional methods alive”');
+ assert.equal(a[2].reason,'You grow Oranges. A calmer, modern look.');
  const parts=brandReasonParts(heritage,'Colour',1);
  assert.ok(parts.reference.includes(heritage.philosophy));assert.ok(!parts.suggestion.includes(heritage.philosophy));
  assert.ok(brandReason(heritage,'Colour',1).startsWith(parts.suggestion));
@@ -25,12 +27,12 @@ test('farm philosophy and story change visual rankings, explanations and refinem
  }
  const old={...newRefinedBrandWork(heritage),looks:a.map(look=>({...look,reason:'A warm friendly look'}))};
  const restored=restoreRefinedBrandWork(old,heritage)!;
- assert.deepEqual(restored.selection,old.selection);assert.equal(restored.looks[1].reason,'You grow Oranges. A warm, friendly market look.');
+ assert.deepEqual(restored.selection,old.selection);assert.equal(restored.looks[1].reason,'Based on your story: “Our family has tended this orchard for three generations”');assert.equal(restored.looks[2].reason,'You grow Oranges. A calmer, modern look.');
 });
 
 test('refined branding uses the exact approved inventory and three profile-grounded directions',()=>{
  assert.equal(brandPalettes.length,6);assert.equal(brandLogoFonts.length,9);assert.deepEqual(brandMarks,['Leaf','Sprout','Plant','Seed','Sun','Flower']);assert.deepEqual(brandPatterns,['Leaf line','Dots','Lines','Plain']);
- const looks=makeBrandLooks(sampleProfile);assert.equal(looks.length,3);assert.ok(looks.every(look=>validBrandSelection(look.selection)&&look.reason.includes(sampleProfile.products)));
+ const looks=makeBrandLooks(sampleProfile);assert.equal(looks.length,3);const said=JSON.stringify(sampleProfile);assert.ok(looks.every(look=>validBrandSelection(look.selection)&&look.reason.startsWith('Based on your')&&said.includes(look.source!.quote)));
  assert.notEqual(looks[0].selection.palette,looks[1].selection.palette);
  const unknownFacts=makeBrandLooks({...sampleProfile,products:'Honey',story:'Our bees live in an orchard.'});assert.ok(unknownFacts.every(look=>!look.reason.includes('2018')&&!look.reason.includes('kangkong')));
 });
