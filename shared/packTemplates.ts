@@ -22,7 +22,7 @@ export type Measure=(text:string,font:string,size:number,weight:number)=>number;
 export const NAME_MIN={band:40,sticker:32} as const;
 // Rough advance width per character in em at regular weight, for the body fonts the themes use (others get 0.5).
 // Tuned so Figma's own wraps are reproduced (e.g. the Instrument Sans band line at 21px in 363px) while staying on the wide side.
-const CHAR_EM:Record<string,number>={'Instrument Sans':.45,'Instrument Serif':.4,'Work Sans':.5,'Archivo':.48,'Archivo Variable':.48,'Hanken Grotesk':.47,'Fraunces Variable':.5,'Caprasimo':.58};
+const CHAR_EM:Record<string,number>={'Instrument Sans':.45,'Instrument Serif':.4,'Work Sans':.5,'Archivo':.48,'Archivo Variable':.48,'Hanken Grotesk':.47,'Fraunces Variable':.5,'Caprasimo':.58,'Young Serif':.55,'DM Serif Display':.5,'Lora':.5,'Fraunces':.52};
 // Heavy display faces measured on their own: Archivo is set 72% wide in capitals, Fraunces soft is a little narrower than most.
 const HEAVY_EM:Record<string,number>={'Archivo Variable':.54,'Fraunces Variable':.58};
 // Semibold runs about 17% wider; heavy display weights at least 0.6.
@@ -41,8 +41,20 @@ export const TEMPLATE_BOXES:Record<string,Box>={
  'surface/full/sticker':STICKER,'surface/stamp/sticker':STICKER,'surface/split/sticker':STICKER,
  'surface/type/sticker':{kind:'sticker',name:336,line:0,column:152,centre:null,lineCentre:null,mark:{x:32,y:41,size:18},logoGap:6,lineMax:0,lineMin:0},
 };
-// Inset 2px inside the 427/853 dividers (1px still bleeds through antialiasing when scaled) so the divider rules do not show at the ends of a band on a form.
-const BAND_FRONT={x:429,y:0,w:422,h:180};
+// The band's front segment as it shows on a curved form: inset 2px inside the 427/853 dividers (1px still bleeds
+// through antialiasing when scaled), and from just below the 22px brand band, which the form draws taller itself.
+const BAND_FRONT={x:429,y:24,w:422,h:152};
+// The brand band on a curved form, in form units, and the gap kept above the content and below it.
+const FORM_BAND_H=24,FORM_BAND_GAP=2;
+// The top edge of a form's surface path (M x y, then C… or H…), how far it sags below its ends, and a strip of
+// height h that follows it.
+function topEdge(d:string){
+ const n=(d.match(/-?[\d.]+/g)??[]).map(Number);
+ const c=/^\s*M[^A-Za-z]*C/.test(d);
+ if(c){const [x0,y0,c1x,c1y,c2x,c2y,x1,y1]=n;const sag=Math.max(0,(y0+3*c1y+3*c2y+y1)/8-Math.min(y0,y1));
+  return {y0:Math.min(y0,y1),sag,strip:(h:number)=>`M${x0} ${y0}C${c1x} ${c1y} ${c2x} ${c2y} ${x1} ${y1}L${x1} ${y1+h}C${c2x} ${c2y+h} ${c1x} ${c1y+h} ${x0} ${y0+h}Z`};}
+ const [x0,y0,x1]=n;return {y0,sag:0,strip:(h:number)=>`M${x0} ${y0}H${x1}V${y0+h}H${x0}Z`};
+}
 
 // ---- Colour ---------------------------------------------------------------
 const hex2=(n:number)=>Math.round(Math.min(255,Math.max(0,n))).toString(16).padStart(2,'0');
@@ -57,10 +69,13 @@ export const ACCENT_MAX_L=.36;
 // Floor and ceiling so a black or white input never gives pure #000000 or #ffffff.
 const MIN_L=.08,MAX_L=.92;
 // main carries cream text; accent is text on cream; light is cream itself.
+// The pack colour is lifted to at least this saturation: a photo swatch is muted by shade and skin texture, and the
+// approved pomegranate (#b42a22) sits at about .68.
+export const PACK_SAT_FLOOR=.68;
 export function packColours(c:{main:string;accent:string}){
- // Spec 2026-12-02: the pack colour stays bright. Keep the photo's hue and saturation (washed-out colours get the
- // saturation floor) and darken only until cream text reaches 4.5:1 (the demo pomegranate already passes).
- const base=toHsl(c.main.toLowerCase()),hue=base.s<.02?DEFAULT_HUE:base.h,sat=Math.max(base.s,SATURATION_FLOOR);
+ // Spec 2026-12-02: the pack colour stays bright. Keep the photo's hue, lift its saturation to PACK_SAT_FLOOR,
+ // then darken only until cream text reaches 4.5:1.
+ const base=toHsl(c.main.toLowerCase()),hue=base.s<.02?DEFAULT_HUE:base.h,sat=Math.max(base.s,PACK_SAT_FLOOR,SATURATION_FLOOR);
  const main=darkenUntil(fromHsl(hue,sat,Math.max(MIN_L,Math.min(base.l,MAX_L))),x=>contrastRatio(PACK_CREAM,x)>=4.5);
  // Accent: same hue and saturation, a little lighter than main; darkened further only if it fails on cream.
  const accent=darkenUntil(fromHsl(hue,sat,Math.max(MIN_L,Math.min(toHsl(c.accent.toLowerCase()).l,ACCENT_MAX_L))),x=>contrastRatio(x,PACK_CREAM)>=4.5);
@@ -211,20 +226,27 @@ export function composeForm(formSvg:string,form:PackForm,surfaceSvg:string,photo
  let out=formSvg.replace(/<rect id="slot\/surface"([^>]*)\/>/,(_m,a:string)=>
   `<svg id="slot/surface" x="${num(a,'x')}" y="${num(a,'y')}" width="${num(a,'width')}" height="${num(a,'height')}" viewBox="${viewBox}">${inner}</svg>`);
  out=out.replace(/<path id="slot\/surface"([^>]*)\/>/,(_m,a:string)=>{
-  // The band's front segment, fitted inside the curved path's box; the rest of the clip shows the band colour.
-  const d=attr(a,'d')??'',b=pathBox(d),f=BAND_FRONT,k=Math.min(b.w/f.w,b.h/f.h);
-  const w=f.w*k,h=f.h*k,top=b.y+(b.h-h)/2,clip=`surface-clip-${form}`;
-  // Full-width rules (the stamp layout's double lines) continue across the band ends.
-  const rules=[...surfaceSvg.matchAll(/<rect id="art\/rule-[^"]*"([^>]*)\/>/g)].map(m=>m[1]).filter(a=>num(a,'width')>=1000&&num(a,'height')<=2)
-   .map(a=>`<rect x="${r1(b.x)}" y="${r1(top+num(a,'y')*k)}" width="${r1(b.w)}" height="${r1(num(a,'height')*k)}" fill="${attr(a,'fill')}"/>`).join('');
-  // The brand band runs on around the band too, in step with the front's pattern.
+  // A curved band (the pulp cradle, the tray): the brand band follows the top edge at a readable height, and the
+  // front segment of the surface (without its own 22px band) sits below it. The rest of the clip shows the band colour.
+  const d=attr(a,'d')??'',b=pathBox(d),f=BAND_FRONT,clip=`surface-clip-${form}`;
+  const top=topEdge(d),bandH=FORM_BAND_H,bottom=b.y+b.h-FORM_BAND_GAP;
+  const contentTop=top.y0+top.sag+bandH+FORM_BAND_GAP,k=Math.min(b.w/f.w,(bottom-contentTop)/f.h);
+  const w=f.w*k,h=f.h*k,x=b.x+(b.w-w)/2,y=contentTop+(bottom-contentTop-h)/2;
+  const at=(sy:number)=>y+(sy-f.y)*k;
+  // Full-width rules (the stamp layout's double lines) and strips (the split layout's cream strip) run on across the band.
+  const rules=[...surfaceSvg.matchAll(/<rect id="(?:art\/rule-[^"]*|fill\/strip[^"]*)"([^>]*)\/>/g)].map(m=>m[1]).filter(r=>num(r,'width')>=1000&&num(r,'y')>=f.y)
+   .map(r=>{const y0=at(num(r,'y')),y1=num(r,'y')+num(r,'height')>=f.y+f.h?b.y+b.h:at(num(r,'y')+num(r,'height'));
+    return `<rect x="${r1(b.x)}" y="${r1(y0)}" width="${r1(b.w)}" height="${r1(y1-y0)}" fill="${attr(r,'fill')}"${attr(r,'fill-opacity')?` fill-opacity="${attr(r,'fill-opacity')}"`:''}/>`;}).join('');
   const band=surfaceSvg.match(/<pattern id="brandband-tile[^"]*"[^>]*\swidth="([\d.]+)" height="([\d.]+)"><g transform="scale\(([\d.]+)\)">([\s\S]*?)<\/g><\/pattern><\/defs><rect [^>]*fill="(#[0-9a-fA-F]{6})"/);
-  const frontX=b.x+(b.w-w)/2;
-  // Its copy of the tile gets its own ids, so the front keeps pointing at its own pattern.
-  const endsBand=band?brandBandSvg(b.w/k,{tile:band[4],tileHeight:Number(band[2]),background:band[5]},(frontX-b.x)/k-f.x).replace(/(\sid="[^"]+)"/g,'$1-ends"').replace(/url\(#([^)]+)\)/g,'url(#$1-ends)'):'';
-  const ends=band?`<svg x="${r1(b.x)}" y="${r1(top)}" width="${r1(b.w)}" height="${r1(22*k)}" viewBox="0 0 ${r1(b.w/k)} 22">${endsBand}</svg>`:'';
-  return `<defs><clipPath id="${clip}"><path d="${d}"/></clipPath></defs><g id="slot/surface" clip-path="url(#${clip})"><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="${background}"/>${rules}${ends}`
-   +`<svg x="${r1(b.x+(b.w-w)/2)}" y="${r1(top)}" width="${r1(w)}" height="${r1(h)}" viewBox="${f.x} ${f.y} ${f.w} ${f.h}">${inner}</svg></g>`;
+  let brand='';
+  if(band){
+   // The tile keeps the proportion it has in the 22px band, scaled to the taller strip.
+   const th=Number(band[2])*bandH/22,tk=th/400,id=`formband-${form}`;
+   brand=`<defs><pattern id="${id}" patternUnits="userSpaceOnUse" x="${r1(b.x)}" y="${r1(top.y0-(th-bandH)/2)}" width="${r1(800*tk)}" height="${r1(th)}"><g transform="scale(${r1(tk)})">${band[4].replace(/(\sid="[^"]+)"/g,'$1-form"').replace(/url\(#([^)]+)\)/g,'url(#$1-form)')}</g></pattern></defs>`
+    +`<path d="${top.strip(bandH)}" fill="${band[5]}"/><path d="${top.strip(bandH)}" fill="url(#${id})"/>`;
+  }
+  return `<defs><clipPath id="${clip}"><path d="${d}"/></clipPath></defs><g id="slot/surface" clip-path="url(#${clip})"><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="${background}"/>${rules}${brand}`
+   +`<svg x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" viewBox="${f.x} ${f.y} ${f.w} ${f.h}">${inner}</svg></g>`;
  });
  return uniqueIds(out.replace(/<rect id="slot\/photo(?:-\d+)?"([^>]*)\/>/g,(_m,a:string)=>photo===null?'':
   `<image href="${escapeXml(photo)}" x="${num(a,'x')}" y="${num(a,'y')}" width="${num(a,'width')}" height="${num(a,'height')}" preserveAspectRatio="xMidYMid meet"/>`));

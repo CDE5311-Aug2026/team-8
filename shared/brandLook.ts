@@ -78,3 +78,15 @@ export const tileInner=(svg:string)=>svg.replace(/^[\s\S]*?<svg[^>]*>/,'').repla
 export const brandBandFor=(rawTile:string,theme:LookTheme,set:BrandPaletteSet)=>({tile:tileInner(recolourTile(rawTile,theme,set)),tileHeight:PATTERN_BAND_TILE[theme],background:set.main});
 // The tile as a CSS background image, for the brand board.
 export const tileDataUrl=(rawTile:string,theme:LookTheme,set:BrandPaletteSet)=>`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(recolourTile(rawTile,theme,set))}")`;
+
+// ---- Original patterns ---------------------------------------------------------
+// The Pattern tab's own four patterns (brandPatterns: Leaf line, Dots, Lines, Plain) as 800×400 tiles for the brand
+// band, drawn in cream over the main colour like the brand board draws them. Plain has no tile.
+const leaf=(x:number,y:number,turn:number)=>`<path transform="translate(${x} ${y}) rotate(${turn})" d="M0 -34C20 -18 20 18 0 34C-20 18 -20 -18 0 -34Z M0 -26V30" fill="${BRAND_CREAM}" fill-opacity="0.34" stroke="${BRAND_CREAM}" stroke-opacity="0.5" stroke-width="3"/>`;
+export function originalPatternTile(pattern:number):string{
+ // Odd rows sit half a step over; their first leaf is drawn at both edges so the tile repeats without a seam.
+ if(pattern===0)return Array.from({length:4},(_,row)=>Array.from({length:row%2?9:8},(_,col)=>leaf(row%2?col*100:50+col*100,50+row*100,row%2?-35:35))).flat().join('');
+ if(pattern===1)return Array.from({length:4},(_,row)=>Array.from({length:8},(_,col)=>`<circle cx="${50+col*100}" cy="${50+row*100}" r="13" fill="${BRAND_CREAM}" fill-opacity="0.32"/>`)).flat().join('');
+ if(pattern===2)return Array.from({length:11},(_,i)=>`<path d="M${(i-2)*100} 400L${(i-2)*100+200} 0" stroke="${BRAND_CREAM}" stroke-opacity="0.24" stroke-width="16"/>`).join('');
+ return '';
+}

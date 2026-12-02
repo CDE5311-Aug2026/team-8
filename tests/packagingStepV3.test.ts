@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontFacesUsed,LAYOUT_LABEL,withoutPackagingSentence,packBrandFor,packBand,packFontsFor,sourceLabel} from '../src/packStepV3.ts';
 import {pomegranateDemoProfile} from '../shared/branding.ts';
-import {makeBrandLooks,makeRefinedBrand,newRefinedBrandWork} from '../shared/brandRefined.ts';
+import {makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,withoutTheme,type BrandSelection} from '../shared/brandRefined.ts';
 import {fillSurface} from '../shared/packTemplates.ts';
 import {APP_FONTS} from '../shared/packOptions.ts';
 import {PATTERN_FILE,type LookTheme} from '../shared/brandLook.ts';
@@ -64,11 +64,11 @@ test('an option without a sentence of its own falls back to the farm line, and n
 test('the packaging follows the chosen brand look: fonts, brand band and its colours, the same in every option',()=>{
  // No saved theme look: the look the brand step recommends for Mei (Orchard warmth, Pomegranate).
  const def=packBrandFor(null);
- assert.equal(def.theme,'Orchard warmth');assert.equal(def.set.name,'Pomegranate');assert.equal(def.tile,'Orchard warmth');
+ assert.equal(def.set.name,'Pomegranate');assert.equal(def.tile,'Orchard warmth');
  assert.equal(def.fonts.faces!.name.family,'Fraunces Variable');assert.equal(def.fonts.body,'Instrument Sans');
  const care=packBrandFor(kitFor(1)),fresh=packBrandFor(kitFor(2));
- assert.equal(care.theme,'Made with care');assert.equal(care.fonts.faces!.logo.family,'Caprasimo');assert.equal(care.fonts.body,'Hanken Grotesk');assert.equal(care.set.name,'Ochre');
- assert.equal(fresh.theme,'Fresh from the farm');assert.equal(fresh.fonts.faces!.name.family,'Archivo Variable');assert.equal(fresh.fonts.faces!.name.upper,true);assert.equal(fresh.set.name,'Leaf');
+ assert.equal(care.tile,'Made with care');assert.equal(care.fonts.faces!.logo.family,'Caprasimo');assert.equal(care.fonts.body,'Hanken Grotesk');assert.equal(care.set.name,'Ochre');
+ assert.equal(fresh.tile,'Fresh from the farm');assert.equal(fresh.fonts.faces!.name.family,'Archivo Variable');assert.equal(fresh.fonts.faces!.name.upper,true);assert.equal(fresh.set.name,'Leaf');
  for(const b of [def,care,fresh]){
   const fams=Object.values(b.fonts.faces!).map(f=>f.family);
   assert.ok(fams.every(f=>!(APP_FONTS as readonly string[]).includes(f)&&!/Oleo|Courgette|Grand Hotel|Yellowtail|Kaushan/.test(f)),fams.join());
@@ -76,10 +76,37 @@ test('the packaging follows the chosen brand look: fonts, brand band and its col
   const svgs=demoOptions().map(o=>fillSurface(readFileSync(new URL(`../shared/templates/surface-${o.layout}-band.svg`,import.meta.url),'utf8'),surfaceValues({profile:pomegranateDemoProfile,product:showcaseProductInfo,main:'#b0423f',brand:b,option:o,band})).svg);
   for(const svg of svgs){assert.ok(svg.includes('id="slot/brandband'));assert.ok(svg.includes(`font-family="${b.fonts.faces!.name.family}"`));}
  }
- // A saved brand from an original look (no type system) gets Mei's recommended look.
- const original=makeRefinedBrand({...newRefinedBrandWork(pomegranateDemoProfile),selection:{palette:0,font:4,mark:4,pattern:0}},pomegranateDemoProfile);
- assert.equal(packBrandFor(original).theme,'Orchard warmth');
  assert.equal(makeBrandLooks(pomegranateDemoProfile)[0].selection.typeSystem,'Orchard warmth');
+});
+// Review I2: a brand customised after picking a look is followed field by field, never replaced by Mei's default look.
+const customised=(index:number,tab:'Type'|'Pattern'|'Colour',change:Partial<BrandSelection>)=>{const work=newRefinedBrandWork(pomegranateDemoProfile);work.selected=index;work.selection={...withoutTheme(work.looks[index].selection,tab),...change};return makeRefinedBrand(work,pomegranateDemoProfile);};
+test('a customised Type tab: the picked font sets the farm and product names, colour and pattern stay the brand’s',()=>{
+ const b=packBrandFor(customised(1,'Type',{font:8}));
+ assert.equal(b.fonts.faces!.logo.family,'Lora');assert.equal(b.fonts.faces!.name.family,'Lora');assert.equal(b.fonts.name,'Lora');
+ // The body face stays with the look's theme (Made with care), its set stays Ochre, its band stays the basket tile.
+ assert.equal(b.fonts.body,'Hanken Grotesk');assert.equal(b.set.name,'Ochre');assert.equal(b.tile,'Made with care');
+ const band=packBand(b,tile);assert.equal(band.background,'#c8891e');
+ const v=surfaceValues({profile:pomegranateDemoProfile,product:showcaseProductInfo,main:'#b0423f',brand:b,option:demoOptions()[0],band});
+ const svg=fillSurface(readFileSync(new URL('../shared/templates/surface-full-band.svg',import.meta.url),'utf8'),v).svg;
+ assert.ok(svg.includes('font-family="Lora"'));assert.ok(!svg.includes('Fraunces Variable'));
+});
+test('a customised Pattern tab: Dots is drawn in the band, Plain is a plain strip, both in the brand colour',()=>{
+ const dots=packBrandFor(customised(1,'Pattern',{pattern:1}));
+ assert.equal(dots.tile,null);assert.equal(dots.fonts.faces!.logo.family,'Caprasimo');assert.equal(dots.set.name,'Ochre');
+ const band=packBand(dots,tile);assert.equal(band.background,'#c8891e');assert.ok((band.tile.match(/<circle/g)??[]).length>=32);
+ const plain=packBand(packBrandFor(customised(1,'Pattern',{pattern:3})),tile);assert.equal(plain.tile,'');assert.equal(plain.background,'#c8891e');
+ for(const p of [0,2])assert.ok(packBand(packBrandFor(customised(0,'Pattern',{pattern:p})),tile).tile.includes('<path'));
+});
+test('a customised Colour tab: the preset colour reaches the band; fonts and tile stay the look’s',()=>{
+ const b=packBrandFor(customised(2,'Colour',{palette:3}));
+ assert.equal(b.set.main,'#3e5566');assert.equal(b.tile,'Fresh from the farm');assert.equal(b.fonts.faces!.logo.family,'Archivo Variable');
+ assert.equal(packBand(b,tile).background,'#3e5566');
+});
+test('a brand from an original look keeps its own font, colour and pattern, with no script font',()=>{
+ const original=makeRefinedBrand({...newRefinedBrandWork(pomegranateDemoProfile),selection:{palette:0,font:4,mark:4,pattern:1}},pomegranateDemoProfile);
+ const b=packBrandFor(original);
+ assert.equal(b.fonts.faces!.logo.family,'Archivo');assert.equal(b.set.main,'#3f5a3c');assert.equal(b.tile,null);assert.ok(packBand(b,tile).tile.includes('<circle'));
+ assert.equal(b.fonts.body,'Instrument Sans');
 });
 test('layout labels: four layouts; option fonts come from the brand, not the option',()=>{
  assert.deepEqual(Object.values(LAYOUT_LABEL),['Full colour','Stamp label','Split block','Big type']);

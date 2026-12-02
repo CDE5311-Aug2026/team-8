@@ -1,13 +1,13 @@
 <svg width="800" height="800" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="form/box">
-<rect width="800" height="800" fill="#F3DCD6"/>
+<rect width="800" height="800" fill="#F5F5F2"/>
 <g id="art/shadow" filter="url(#filter0_f_18_461)">
-<ellipse cx="400" cy="686" rx="240" ry="18" fill="#5A1018" fill-opacity="0.25"/>
+<ellipse cx="400" cy="686" rx="240" ry="18" fill="#1A1A18" fill-opacity="0.16"/>
 </g>
 <path id="box/top" d="M230 250H570L620 300H180L230 250Z" fill="#E6DCC8"/>
 <path id="box/lid" d="M172 300H628V360H172V300Z" fill="#EFE6D4"/>
 <path id="box/body" d="M184 360H616V680H184V360Z" fill="url(#paint0_linear_18_461)"/>
-<path id="box/lid-shadow" d="M184 360H616V368H184V360Z" fill="#5A1018" fill-opacity="0.12"/>
+<path id="box/lid-shadow" d="M184 360H616V368H184V360Z" fill="#1A1A18" fill-opacity="0.12"/>
 <rect id="slot/surface" x="268" y="388" width="264" height="264" fill="#808080"/>
 </g>
 <defs>

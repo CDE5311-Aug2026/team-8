@@ -13,16 +13,18 @@ import './brandFonts';
 import VoiceField from './VoiceField';
 import {DailySegments} from './DailyPrimitives';
 import './brand-refined.css';
-import '@fontsource/courgette/latin-400.css';
 import '@fontsource/figtree/latin-400-italic.css';
-import '@fontsource/grand-hotel/latin-400.css';
-import '@fontsource/yellowtail/latin-400.css';
-import '@fontsource/kaushan-script/latin-400.css';
-import '@fontsource/oleo-script/latin-400.css';
-import '@fontsource/dm-serif-display/latin-400.css';
 import '@fontsource/bricolage-grotesque/latin-400.css';
 import '@fontsource/bree-serif/latin-400.css';
-import '@fontsource/lora/latin-400.css';
+// Logo fonts on the Type tab (brandLogoFonts), in the weights logoFontFaces sets them in.
+import '@fontsource/young-serif/latin-400.css';
+import '@fontsource/fraunces/latin-600.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/archivo/latin-600.css';
+import '@fontsource/dm-serif-display/latin-400.css';
+import '@fontsource/work-sans/latin-600.css';
+import '@fontsource/hanken-grotesk/latin-600.css';
+import '@fontsource/lora/latin-600.css';
 
 type Props={profile:FarmerProfile;brand:BrandKit|null;fresh?:boolean;initialRequest?:string;category?:string;onBack:()=>void;onExit:()=>void;onHome:()=>void;onAddProduct:()=>void;onProducts:()=>void;onProfile:()=>void;onPackaging:()=>void;onSaveBrand:(brand:BrandKit,profile:FarmerProfile)=>boolean};
 const keyForTab={Colour:'palette',Type:'font',Logo:'mark',Pattern:'pattern'} as const;

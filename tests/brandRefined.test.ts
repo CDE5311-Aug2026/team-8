@@ -47,7 +47,7 @@ test('every approved brand palette keeps readable text on main, light and white 
 });
 test('refined kit retains each independent choice, logo font, contrast and request without an AI claim',()=>{
  const work=newRefinedBrandWork(sampleProfile);work.selection={palette:2,font:4,mark:5,pattern:3};work.requests.Type='More classic';const kit=makeRefinedBrand(work,sampleProfile);
- assert.ok(isRefinedBrand(kit));assert.doesNotThrow(()=>validConcept(kit.concept));assert.equal(kit.origin,'sample');assert.equal(kit.imageSource,'none');assert.equal(kit.headingFont,'Oleo Script');assert.equal(kit.bodyFont,'Figtree');assert.deepEqual(kit.refined.selection,work.selection);assert.equal(kit.profileSignature,signature(sampleProfile));assert.match(kit.preferences,/More classic/);
+ assert.ok(isRefinedBrand(kit));assert.doesNotThrow(()=>validConcept(kit.concept));assert.equal(kit.origin,'sample');assert.equal(kit.imageSource,'none');assert.equal(kit.headingFont,'Archivo');assert.equal(kit.bodyFont,'Figtree');assert.deepEqual(kit.refined.selection,work.selection);assert.equal(kit.profileSignature,signature(sampleProfile));assert.match(kit.preferences,/More classic/);
  assert.equal(newRefinedBrandWork(sampleProfile,kit).stage,'kit');
 });
 test('refined draft resumes tabs, input and selections, while rejecting stale or malformed data',()=>{
@@ -71,7 +71,9 @@ test('signature colour from farm photos is lifted, mixed to a light, and old sel
  assert.equal(validBrandSelection({...old.selection,signature:'red'}),false);assert.equal(validBrandSelection({...old.selection,signature:'#3f5a3c'}),true);
 });
 test('logo fonts include three clean faces, ranked by positioning',()=>{
- assert.deepEqual(brandLogoFonts.slice(6),['Bricolage Grotesque','Bree Serif','Lora']);
+ assert.deepEqual(brandLogoFonts.slice(6),['Work Sans','Hanken Grotesk','Lora']);
+ // Review I1: no script faces and no app faces anywhere in the logo fonts, so no look or Type pick can use one.
+ for(const f of brandLogoFonts)assert.ok(!/Courgette|Grand Hotel|Yellowtail|Kaushan|Oleo|Script/.test(f)&&!['Bricolage Grotesque','Bree Serif','Palanquin','Figtree','Lato','Silom'].includes(f),f);
  const sel={palette:0,font:8,mark:0,pattern:0};assert.equal(validBrandSelection(sel),true);assert.equal(validBrandSelection({...sel,font:9}),false);
  assert.ok(rankedBrandOptions(sampleProfile,'Type','clean and modern')[0]>=6);
  assert.ok(rankedBrandOptions(sampleProfile,'Type','warm and handmade')[0]<6);assert.equal(rankedBrandOptions(sampleProfile,'Type').length,9);

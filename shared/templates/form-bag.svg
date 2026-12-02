@@ -1,8 +1,8 @@
 <svg width="800" height="800" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="form/bag">
-<rect width="800" height="800" fill="#F3DCD6"/>
+<rect width="800" height="800" fill="#F5F5F2"/>
 <g id="art/shadow" filter="url(#filter0_f_18_422)">
-<ellipse cx="400" cy="697" rx="220" ry="17" fill="#5A1018" fill-opacity="0.25"/>
+<ellipse cx="400" cy="697" rx="220" ry="17" fill="#1A1A18" fill-opacity="0.16"/>
 </g>
 <rect id="slot/photo" x="300" y="92" width="200" height="232" fill="#808080"/>
 <path id="bag/body" d="M230 210H570L590 690H210L230 210Z" fill="url(#paint0_linear_18_422)"/>

@@ -17,6 +17,11 @@ import '@fontsource/archivo/latin-400.css';
 import '@fontsource/archivo/latin-600.css';
 import '@fontsource/archivo/latin-900.css';
 import '@fontsource/oleo-script/latin-400.css';
+import '@fontsource/fraunces/latin-600.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/dm-serif-display/latin-400.css';
+import '@fontsource/lora/latin-600.css';
+import '@fontsource/lora/latin-700.css';
 import fraunces900 from '@fontsource/fraunces/files/fraunces-latin-900-normal.woff2?url';
 import instrumentSans400 from '@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2?url';
 import instrumentSans600 from '@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2?url';
@@ -34,6 +39,11 @@ import archivoWdth from '@fontsource-variable/archivo/files/archivo-latin-wdth-n
 import caprasimo400 from '@fontsource/caprasimo/files/caprasimo-latin-400-normal.woff2?url';
 import hanken400 from '@fontsource/hanken-grotesk/files/hanken-grotesk-latin-400-normal.woff2?url';
 import hanken600 from '@fontsource/hanken-grotesk/files/hanken-grotesk-latin-600-normal.woff2?url';
+import fraunces600 from '@fontsource/fraunces/files/fraunces-latin-600-normal.woff2?url';
+import instrumentSerif400 from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
+import dmSerif400 from '@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2?url';
+import lora600 from '@fontsource/lora/files/lora-latin-600-normal.woff2?url';
+import lora700 from '@fontsource/lora/files/lora-latin-700-normal.woff2?url';
 import {fontFacesUsed} from './packStepV3';
 
 // Variable faces carry their weight (and width) range, so one file serves every weight the type system asks for.
@@ -56,6 +66,12 @@ const FACES:Face[]=[
  {family:'Archivo',weight:600,style:'normal',url:archivo600},
  {family:'Archivo',weight:900,style:'normal',url:archivo900},
  {family:'Oleo Script',weight:400,style:'normal',url:oleoScript400},
+ // Logo fonts of a brand customised on the Type tab (brandLogoFonts in brandRefined.ts).
+ {family:'Fraunces',weight:600,style:'normal',url:fraunces600},
+ {family:'Instrument Serif',weight:400,style:'normal',url:instrumentSerif400},
+ {family:'DM Serif Display',weight:400,style:'normal',url:dmSerif400},
+ {family:'Lora',weight:600,style:'normal',url:lora600},
+ {family:'Lora',weight:700,style:'normal',url:lora700},
 ];
 // Closest face of the same family (style first, then weight), as the browser would pick.
 function closest(want:{family:string;weight:number;style:string}){

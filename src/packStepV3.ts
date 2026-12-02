@@ -3,33 +3,42 @@
 import {formFor,packOptions,type PackOption} from '../shared/packOptions.ts';
 import {pickFarmLine} from '../shared/farmLine.ts';
 import {pomegranateDemoProfile,type BrandKit,type FarmerProfile} from '../shared/branding.ts';
-import {brandColours,isRefinedBrand,makeBrandLooks,type BrandSelection} from '../shared/brandRefined.ts';
+import {brandColours,isRefinedBrand,logoFontFaces,makeBrandLooks,type BrandSelection} from '../shared/brandRefined.ts';
 import {BRAND_PALETTE_LIBRARY,paletteIndex,type BrandPaletteSet} from '../shared/brandPalettes.ts';
-import {brandBandFor,PATTERN_BAND_TILE,THEME_DEFAULT_SET,TYPE_SYSTEMS,type LookTheme} from '../shared/brandLook.ts';
+import {brandBandFor,LOOK_THEMES,originalPatternTile,THEME_DEFAULT_SET,TYPE_SYSTEMS,type LookTheme} from '../shared/brandLook.ts';
 import type {BrandBand,PackForm,PackFonts,PackLayoutV3,SurfaceValues} from '../shared/packTemplates.ts';
 
 type Product={name:string;category:string;quantity:string;gift?:boolean};
 type ProductFacts=Product&{ingredients:string;allergens:string};
 
 // ---- The brand the packaging follows ------------------------------------------------
-// Fonts, the brand band and its colours come from the farm's chosen brand look and are the same in every option.
-// A saved brand made from a theme look is used as it is; otherwise the look the brand step recommends for Mei.
-export type PackBrand={theme:LookTheme;set:BrandPaletteSet;fonts:PackFonts;tile:LookTheme|null};
+// Fonts, the brand band and its colours come from the farm's saved brand and are the same in every option.
+// Each field follows what the brand actually holds: a theme's type system or the font picked on the Type tab, a
+// theme's tile or the pattern picked on the Pattern tab (Plain draws a plain strip), the library set or the colour
+// picked on the Colour tab. Only a missing brand falls back to the look the brand step recommends for Mei.
+export type PackBrand={set:BrandPaletteSet;fonts:PackFonts;tile:LookTheme|null;pattern:number};
 export function packFontsFor(theme:LookTheme):PackFonts{
  const t=TYPE_SYSTEMS[theme];
  return {name:t.name.family,nameWeight:t.name.weight,body:t.bodyFace.family,line:t.line.family,...(t.line.italic?{lineStyle:'italic' as const}:{}),faces:{logo:t.logo,name:t.name,line:t.line,body:t.bodyFace}};
 }
-export function packBrandFor(brand?:BrandKit|null):PackBrand{
- const s:BrandSelection=isRefinedBrand(brand)&&brand.refined.selection.typeSystem?brand.refined.selection:makeBrandLooks(pomegranateDemoProfile)[0].selection;
- const theme=s.typeSystem!,fallback=BRAND_PALETTE_LIBRARY[paletteIndex(THEME_DEFAULT_SET[theme])];
- // A colour picked outside the library (a preset or a photo colour) keeps the theme set's ink and accent for the pattern.
- const p=brandColours(s);
- const set=s.library!==undefined?BRAND_PALETTE_LIBRARY[s.library]:{...fallback,name:p.name,main:p.main,tint:p.light};
- return {theme,set,fonts:packFontsFor(theme),tile:s.tile??null};
+// A font picked on the Type tab sets the farm name and the product name. The body face stays with the theme the
+// brand's pattern came from; a brand with no theme left gets the recommended look's body face.
+function packFontsForSelection(s:BrandSelection):PackFonts{
+ if(s.typeSystem)return packFontsFor(s.typeSystem);
+ const f=logoFontFaces(s.font),body=TYPE_SYSTEMS[s.tile??LOOK_THEMES[0]].bodyFace;
+ return {name:f.name.family,nameWeight:f.name.weight,body:body.family,line:body.family,faces:{logo:f.logo,name:f.name,line:body,body}};
 }
-// The band strip for a brand; a brand with an original pattern instead of a tile gets a plain strip of its main colour.
+export function packBrandFor(brand?:BrandKit|null):PackBrand{
+ const s:BrandSelection=isRefinedBrand(brand)?brand.refined.selection:makeBrandLooks(pomegranateDemoProfile)[0].selection;
+ const p=brandColours(s);
+ // A colour picked outside the library keeps the ink and accent of the set the tile was drawn in, for the tile's details.
+ const base=BRAND_PALETTE_LIBRARY[paletteIndex(THEME_DEFAULT_SET[s.tile??LOOK_THEMES[0]])];
+ const set=s.library!==undefined?BRAND_PALETTE_LIBRARY[s.library]:{...base,name:p.name,main:p.main,tint:p.light};
+ return {set,fonts:packFontsForSelection(s),tile:s.tile??null,pattern:s.pattern};
+}
+// The band strip for a brand: its theme tile, or its Pattern-tab pattern in cream on the main colour.
 export function packBand(brand:PackBrand,rawTile:(theme:LookTheme)=>string):BrandBand{
- return brand.tile?brandBandFor(rawTile(brand.tile),brand.tile,brand.set):{tile:'',tileHeight:PATTERN_BAND_TILE[brand.theme],background:brand.set.main};
+ return brand.tile?brandBandFor(rawTile(brand.tile),brand.tile,brand.set):{tile:originalPatternTile(brand.pattern),tileHeight:66,background:brand.set.main};
 }
 
 export const FORM_LABEL:Record<PackForm,string>={cradle:'Pulp cradle',bag:'Paper bag',tray:'Tray',box:'Gift box'};

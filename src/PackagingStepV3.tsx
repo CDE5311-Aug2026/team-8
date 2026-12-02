@@ -9,6 +9,7 @@ import {composeForm,fillSurface,type PackForm,type PackLayoutV3} from '../shared
 import {FORM_TEMPLATES,PATTERN_TILES,SURFACE_TEMPLATES} from '../shared/templates/index';
 import {demoOptions,formChoices,formReason,LAYOUT_LABEL,opaquePixels,packBand,packBrandFor,sourceLabel,surfaceValues} from './packStepV3';
 import {readPixels} from './photoPixels';
+import {brandRefinedAssets as a} from './brandRefinedAssets';
 import './packFonts';
 import './packaging-v3.css';
 
@@ -36,8 +37,9 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  const [main,setMain]=useState<string|null>(null);
  const [photoData,setPhotoData]=useState<string|null>(null);
  const [form,setForm]=useState<PackForm>(()=>choices.find(c=>c.suggested)?.form??'bag');
- const [pick,setPick]=useState(0);
- const [layout,setLayout]=useState<PackLayoutV3>(options[0].layout);
+ // The option Sprout AI recommends starts selected, as the recommended look does on the brand step.
+ const [pick,setPick]=useState(()=>Math.max(0,options.findIndex(o=>o.recommended)));
+ const [layout,setLayout]=useState<PackLayoutV3>(()=>options[Math.max(0,options.findIndex(o=>o.recommended))].layout);
 
  // Main colour, read live from the cut-out's opaque pixels.
  useEffect(()=>{let live=true;
@@ -72,10 +74,11 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
   </section>
 
   <section className="pv3-section" aria-labelledby="pv3-options"><h2 id="pv3-options">Options</h2>
+   <span className="pv3-sprout-label"><img src={a['1588:234_imgSprout']} alt=""/>Sprout AI picks for you</span>
    <div className="pv3-options" role="radiogroup" aria-labelledby="pv3-options">
     {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={pick===i} onClick={()=>choose(i)}>
      {cards[i]?<Svg className="pv3-thumb" svg={cards[i]}/>:<span className="pv3-thumb"/>}
-     <span className="pv3-option-text"><span className="pv3-option-name">{LAYOUT_LABEL[o.layout]}{o.recommended&&<em>Recommended</em>}</span>
+     <span className="pv3-option-text"><span className="pv3-option-name">{LAYOUT_LABEL[o.layout]}</span>
       {o.why&&<span className="pv3-quote">“{o.why.quote}”</span>}{o.why&&<small>{sourceLabel(o.why.label)}</small>}</span>
     </button>)}
    </div>

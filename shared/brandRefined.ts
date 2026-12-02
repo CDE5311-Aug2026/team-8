@@ -15,8 +15,13 @@ export const brandPalettes=[
  {id:'purple',name:'#5E4258',main:'#5e4258',light:'#ede2ea'},
  {id:'neutral',name:'#3D3A36',main:'#3d3a36',light:'#eae6df'},
 ] as const;
-export const brandLogoFonts=['Courgette','Grand Hotel','Yellowtail','Kaushan Script','Oleo Script','DM Serif Display','Bricolage Grotesque','Bree Serif','Lora'] as const;
+// Logo fonts on the Type tab. No script faces and none of the app's own faces (Bricolage Grotesque, Bree Serif,
+// Palanquin, Figtree, Lato, Silom): display faces first, then three quieter text faces from cleanLogoFontStart.
+export const brandLogoFonts=['Young Serif','Caprasimo','Fraunces','Instrument Serif','Archivo','DM Serif Display','Work Sans','Hanken Grotesk','Lora'] as const;
 export const cleanLogoFontStart=6;
+// The weight each logo font is set in for the farm name, and for a product name on the pack.
+const logoWeights:readonly (readonly [number,number])[]=[[400,400],[400,400],[600,900],[400,400],[600,900],[400,400],[600,600],[600,600],[600,700]];
+export const logoFontFaces=(font:number):{logo:Face;name:Face}=>({logo:{family:brandLogoFonts[font],weight:logoWeights[font][0]},name:{family:brandLogoFonts[font],weight:logoWeights[font][1]}});
 export const brandMarks=['Leaf','Sprout','Plant','Seed','Sun','Flower'] as const;
 export const brandPatterns=['Leaf line','Dots','Lines','Plain'] as const;
 export const brandTabs=['Colour','Type','Logo','Pattern'] as const;
@@ -52,7 +57,7 @@ export function withPreset(selection:BrandSelection,palette:number):BrandSelecti
 // Text colour on the brand's main colour: the library set's own choice, else the readable one of light and dark.
 export function brandMainInk(selection:BrandSelection){const p=brandColours(selection);return p.text??readableBrandInk(p.main,p.light);}
 // The face the farm name is set in, and its name as the farmer sees it.
-export function brandLogoFace(selection:BrandSelection):Face{return selection.typeSystem?TYPE_SYSTEMS[selection.typeSystem].logo:{family:brandLogoFonts[selection.font],weight:400};}
+export function brandLogoFace(selection:BrandSelection):Face{return selection.typeSystem?TYPE_SYSTEMS[selection.typeSystem].logo:logoFontFaces(selection.font).logo;}
 export function brandFontName(selection:BrandSelection){return selection.typeSystem?typeSystemLabel(selection.typeSystem):brandLogoFonts[selection.font];}
 // Drops the theme choice that a tab's own pick replaces.
 export function withoutTheme(selection:BrandSelection,tab:BrandTab):BrandSelection{
@@ -70,7 +75,7 @@ export function contrastRatio(a:string,b:string){function luminance(hex:string){
 export function readableBrandInk(background:string,preferred:string){if(contrastRatio(background,preferred)>=4.5)return preferred;return contrastRatio(background,'#1a1a18')>=contrastRatio(background,'#ffffff')?'#1a1a18':'#ffffff';}
 const optionReasons:Record<BrandTab,string[]>={
  Colour:['Moss pairs leafy green with pale cream to give the story a botanical setting.','Wheat uses golden brown and warm cream for a harvest-inspired label.','Clay brings soil-brown warmth to the farm name and packaging.','Harbour uses blue-grey and cool cream for a quieter farm identity.','The plum palette adds a floral accent with a soft pink background.','Charcoal and warm grey let the farm name and product take the lead.'],
- Type:['Courgette gives the farm name the personal feel of a handwritten note.','Grand Hotel makes the farm name feel like a welcoming market sign.','Yellowtail adds flowing, informal lettering to the farm name.','Kaushan Script adds brush-like strokes for a handmade feel.','Oleo Script gives the farm name rounded, bold lettering that stands out on a label.','DM Serif Display gives the farm name a clear, classic presence on small labels.','Bricolage Grotesque keeps the farm name clean and modern, easy to read at any size.','Bree Serif gives the farm name a friendly, sturdy look with a little warmth.','Lora gives the farm name a calm, bookish serif that reads well on small labels.'],
+ Type:['Young Serif gives the farm name a warm, friendly serif with soft round strokes.','Caprasimo gives the farm name bold, rounded letters that stand out on a market table.','Fraunces gives the farm name a soft, old-style serif with an orchard warmth.','Instrument Serif gives the farm name a fine, elegant serif for a quieter label.','Archivo gives the farm name a strong, upright sans that reads from a distance.','DM Serif Display gives the farm name a clear, classic presence on small labels.','Work Sans keeps the farm name clean and modern, easy to read at any size.','Hanken Grotesk gives the farm name a friendly, even sans with a little warmth.','Lora gives the farm name a calm, bookish serif that reads well on small labels.'],
  Logo:['A single leaf offers a simple botanical symbol for the farm.','A sprout brings the idea of a new growing season into the farm mark.','The plant mark gives the identity a fuller botanical shape.','The seed mark suggests beginnings and care carried forward.','The sun mark adds a bright, open shape to the farm identity.','The flower mark adds a blossom motif to the farm identity.'],
  Pattern:['Leaf lines carry a botanical detail around the edges of the product label.','Small dots add a gentle rhythm without crowding the product name.','Fine lines give the label an orderly structure around the farm name.','A plain background gives the farm story and product information more space.'],
 };
@@ -83,13 +88,13 @@ export function brandReason(profile:FarmerProfile,tab:BrandTab,index:number,requ
 }
 const lookNames=['Hand-picked','Market fresh','Clean greens'];
 export function brandLookReason(profile:FarmerProfile,selection:BrandSelection,index:number,request=''){
- return request?`For ${profile.products}. You asked for “${request.trim().slice(0,100)}”; this combines ${brandColours(selection).name}, ${brandLogoFonts[selection.font]} and ${brandPatterns[selection.pattern]}.`:`You grow ${profile.products}. ${index===0?'A soft, hand-written look':index===1?'A warm, friendly market look':'A calmer, modern look'}.`;
+ return request?`For ${profile.products}. You asked for “${request.trim().slice(0,100)}”; this combines ${brandColours(selection).name}, ${brandLogoFonts[selection.font]} and ${brandPatterns[selection.pattern]}.`:`You grow ${profile.products}. ${index===0?'A warm, friendly display look':index===1?'A warm, friendly market look':'A calmer, modern look'}.`;
 }
 export function rankedBrandOptions(profile:FarmerProfile,tab:BrandTab,request=''):number[]{
  const q=request.toLowerCase();let order=farmBrandRanking(profile,tab,request);
  const prefer=(index:number)=>{order=[index,...order.filter(value=>value!==index)];};
  if(tab==='Colour'){if(/honey|sun|gold|warm|market/.test(q))order=[1,2,0,3,4,5];if(/even warmer|soil|earth|clay/.test(q))prefer(2);if(/blue|sea|harbour|cool/.test(q))prefer(3);if(/purple|pink/.test(q))prefer(4);if(/contrast|black|neutral/.test(q))prefer(5);if(/green|moss|back to green/.test(q))prefer(0);}
- if(tab==='Type'){const clean=[6,7,8];if(/clean|modern|simple/.test(q))order=[...clean,...order.filter(v=>!clean.includes(v))];else if(/hand|warm|family|craft/.test(q))order=[...order.filter(v=>v<6),...order.filter(v=>v>=6)];if(/classic|serif|read/.test(q))prefer(5);if(/playful|grand/.test(q))prefer(1);if(/yellowtail/.test(q))prefer(2);if(/kaushan/.test(q))prefer(3);if(/oleo|bold/.test(q))prefer(4);if(/hand.drawn|hand.painted|courgette/.test(q))prefer(0);}
+ if(tab==='Type'){const clean=[6,7,8];if(/clean|modern|simple/.test(q))order=[...clean,...order.filter(v=>!clean.includes(v))];else if(/hand|warm|family|craft/.test(q))order=[...order.filter(v=>v<6),...order.filter(v=>v>=6)];if(/classic|serif|read/.test(q))prefer(5);if(/playful|round|caprasimo/.test(q))prefer(1);if(/soft|orchard|fraunces/.test(q))prefer(2);if(/elegant|fine|quiet/.test(q))prefer(3);if(/bold|strong|archivo/.test(q))prefer(4);if(/friendly|hand.drawn|hand.painted|young/.test(q))prefer(0);}
  if(tab==='Logo'){if(/start|sprout/.test(q))prefer(1);if(/plant|herb/.test(q))prefer(2);if(/seed/.test(q))prefer(3);if(/sun|brighter/.test(q))prefer(4);if(/flower|honey/.test(q))prefer(5);if(/leaf|simple|greens|kangkong|bayam/.test(q))prefer(0);}
  if(tab==='Pattern'){if(/dot|simple/.test(q))prefer(1);if(/line|bold/.test(q))prefer(2);if(/no pattern|plain|none/.test(q))prefer(3);if(/hand.drawn|leaf/.test(q))prefer(0);}
  return order;
@@ -115,7 +120,7 @@ export function makeBrandLooks(profile:FarmerProfile,request='',farmPalette:Swat
 }
 function originalLooks(profile:FarmerProfile,request='',farmPalette:Swatch[]=[]):BrandLook[]{
  validProfile(profile);const colours=rankedBrandOptions(profile,'Colour',request);let fonts=rankedBrandOptions(profile,'Type',request);
- if(!/clean|modern|simple|hand|warm|family|craft/.test(request.toLowerCase())){const script=fonts.find(v=>v<cleanLogoFontStart)!,clean=fonts.find(v=>v>=cleanLogoFontStart)!,mid=fonts.find(v=>v!==script&&v!==clean)!;fonts=[script,mid,clean,...fonts.filter(v=>![script,mid,clean].includes(v))];}
+ if(!/clean|modern|simple|hand|warm|family|craft/.test(request.toLowerCase())){const display=fonts.find(v=>v<cleanLogoFontStart)!,clean=fonts.find(v=>v>=cleanLogoFontStart)!,mid=fonts.find(v=>v!==display&&v!==clean)!;fonts=[display,mid,clean,...fonts.filter(v=>![display,mid,clean].includes(v))];}
  const signatures=brandSignatureOptions(farmPalette);const marks=rankedBrandOptions(profile,'Logo',request);const patterns=rankedBrandOptions(profile,'Pattern',request);
  return [0,1,2].map(index=>{const selection:BrandSelection={palette:colours[index],font:fonts[index],mark:marks[index],pattern:patterns[index],...(signatures.length?{signature:signatures[index%signatures.length]}:{})};return {name:lookNames[index],selection,reason:brandLookReason(profile,selection,index,request)};});
 }

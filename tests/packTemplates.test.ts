@@ -195,7 +195,7 @@ for(const form of forms)for(const layout of layouts)test(`composeForm puts the $
  if(form==='box')assert.ok(!withPhoto.includes('<image'));
  else assert.ok(withPhoto.includes('<image href="cutout.png"')&&withPhoto.includes('preserveAspectRatio="xMidYMid meet"'));
  if(form==='tray')assert.equal((withPhoto.match(/<image /g)||[]).length,3);
- if(kind==='band')assert.ok(withPhoto.includes('<clipPath')&&withPhoto.includes('viewBox="429 0 422 180"'));
+ if(kind==='band')assert.ok(withPhoto.includes('<clipPath')&&withPhoto.includes('viewBox="429 24 422 152"'));
  if(kind==='band'&&layout==='stamp'){
   // the four double-line rules continue across the band ends (drawn across the clip box before the front)
   const before=withPhoto.slice(withPhoto.indexOf('<g id="slot/surface'),withPhoto.indexOf('viewBox="429'));
@@ -215,13 +215,15 @@ test('the pack colour keeps the photo hue and saturation, darkened only until cr
   const c=packColours({main:photo,accent:photo}),m=hsl(c.main),p=hsl(photo);
   assert.ok(contrastRatio(PACK_CREAM,c.main)>=4.5,photo);
   assert.ok(m.l<=p.l+.005,`${photo} is never lightened`);
-  if(p.s>=.45)assert.ok(Math.abs(m.s-p.s)<=.03,`${photo} saturation kept: ${c.main}`);else assert.ok(m.s>=.44,`${photo} saturation floor`);
+  // Bright: a muted photo colour is lifted to the pack floor (.68, the approved pomegranate); a brighter one is kept.
+  if(p.s>=.68)assert.ok(Math.abs(m.s-p.s)<=.03,`${photo} saturation kept: ${c.main}`);else assert.ok(m.s>=.66,`${photo} saturation lifted: ${c.main}`);
   if(p.s>=.02){const dh=Math.min(Math.abs(m.h-p.h),360-Math.abs(m.h-p.h));assert.ok(dh<=4,`${photo} hue kept: ${c.main}`);}
   // Only as dark as needed: one step lighter would fail on cream (or it is the photo colour itself).
-  if(c.main!==photo.toLowerCase())assert.ok(contrastRatio(PACK_CREAM,c.main)<4.8,`${photo} darkened no further than needed: ${c.main}`);
+  if(m.l<p.l-.012)assert.ok(contrastRatio(PACK_CREAM,c.main)<4.8,`${photo} darkened no further than needed: ${c.main}`);
  }
- // The demo pomegranate already reads on cream, so it stays as bright as in the photo; the approved pomegranate red too.
- assert.equal(packColours({main:'#b0423f',accent:'#b0423f'}).main,'#b0423f');
+ // Review C3: the demo pomegranate swatch (#b0423f, saturation .47) is lifted to a clear red; it already reads on
+ // cream, so it is not darkened. The approved pomegranate red is kept as it is.
+ assert.equal(packColours({main:'#b0423f',accent:'#b0423f'}).main,'#c92b26');
  assert.equal(packColours({main:'#b42a22',accent:'#b42a22'}).main,'#b42a22');
 });
 
@@ -268,10 +270,29 @@ test('a wordmark drops the mark and centres the farm name; the display face sets
  const care=fillSurface(read('surface-stamp-band'),branded('Made with care')).svg;
  assert.equal(attr(element(care,'slot/logo')![1],'font-family'),'Caprasimo');assert.equal(attr(element(care,'slot/line')![1],'font-family'),'Hanken Grotesk');
 });
-test('the brand band runs on around the band form with its own ids',()=>{
+test('on a curved form the brand band follows the top edge at a readable height, with its own ids',()=>{
  const ids=(svg:string)=>[...svg.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
  const out=composeForm(read('form-cradle'),'cradle',fillSurface(read('surface-full-band'),branded('Orchard warmth')).svg,'p.png');
- assert.equal((out.match(/id="slot\/brandband/g)||[]).length,2);
+ // Review C2: a 24-unit strip that follows the cradle's curved top (was 22×0.66 ≈ 14 units, half hidden by the curve).
+ const strip=out.match(/<path d="(M222 540C[^"]+)" fill="url\(#formband-cradle[^)]*\)"\/>/);assert.ok(strip,'curved band strip');
+ assert.match(strip![1],/L578 564C/);
+ const tileH=Number(out.match(/<pattern id="formband-cradle[^"]*"[^>]*\sheight="([\d.]+)"/)![1]);assert.ok(Math.abs(tileH-66*24/22)<.01);
  const all=ids(out);assert.equal(new Set(all).size,all.length);
  for(const m of out.matchAll(/url\(#([^)]+)\)/g))assert.ok(all.includes(m[1]),`dangling ${m[1]}`);
+});
+
+test('review I3: on the cradle the three options read as three different packs',()=>{
+ const pack=(layout:string)=>composeForm(read('form-cradle'),'cradle',fillSurface(read(`surface-${layout}-band`),branded('Orchard warmth')).svg,'p.png');
+ const ground=(svg:string)=>svg.match(/<g id="slot\/surface[^"]*" clip-path="[^"]+"><rect [^>]*fill="(#[0-9a-fA-F]{6})"/)![1].toLowerCase();
+ // The front segment's own colour: the name column of the band (x 427–853), which is what faces the shopper.
+ const front=(layout:string)=>{const svg=read(`surface-${layout}-band`);const light=svg.match(/<rect id="fill\/light" x="427"[^>]*fill="(#[0-9A-F]{6})"/);return light?light[1].toLowerCase():svg.match(/<rect width="1280" height="180" fill="(#[0-9A-F]{6})"/)![1].toLowerCase();};
+ // Full colour: the whole sleeve in the pack colour. Stamp label: a cream sleeve with double rules.
+ // Split block: a cream panel on the front between the pack colour on both sides.
+ const full=pack('full'),stamp=pack('stamp'),split=pack('split');
+ assert.notEqual(ground(full),'#fbf6ea');assert.equal(front('full'),'#5a1018');
+ assert.equal(ground(stamp),'#fbf6ea');assert.match(stamp,/fill="#[0-9a-f]{6}"\/><rect x="222"/i);
+ assert.notEqual(ground(split),'#fbf6ea');assert.equal(front('split'),'#fbf6ea');
+ // On the cream panel the farm name, product name and quantity are in the pack colour.
+ const flat=fillSurface(read('surface-split-band'),branded('Orchard warmth')).svg;
+ for(const id of ['slot/logo','slot/name','slot/fixed/quantity'])assert.notEqual(attr(element(flat,id)![1],'fill')!.toLowerCase(),'#fbf6ea',id);
 });
