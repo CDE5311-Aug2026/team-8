@@ -116,3 +116,32 @@ test('applyFarmPalette: only the looks stage gets signatures; other stages and p
  assert.ok(brandLookReason(sampleProfile,picked,0,'warmer').includes('Your colour'));
  assert.ok(makeRefinedBrand({...base,selection:picked},sampleProfile).concept.id.endsWith('-3a6b2a'));
 });
+
+test('Make it yours picks start with the current choice; More never repeats a pick; Logo options are whole logos',async()=>{
+ const {pomegranateDemoProfile}=await import('../shared/branding.ts');
+ const {brandTabPicks,brandCurrentName,brandOptionName}=await import('../shared/brandRefined.ts');
+ const {readFileSync}=await import('node:fs');
+ const look=makeBrandLooks(pomegranateDemoProfile)[0];assert.equal(look.name,'Orchard warmth');
+ const s=look.selection;
+ assert.equal(brandCurrentName(s,'Pattern'),'Pomegranate seeds');
+ assert.equal(brandCurrentName(s,'Logo'),'Wordmark');
+ assert.equal(brandCurrentName(s,'Type'),'Fraunces and Instrument Sans');
+ for(const tab of ['Type','Logo','Pattern'] as const){
+  // Theme choice in use: card 1 is the theme choice only; card 2 and More cover every option once.
+  const t=brandTabPicks(pomegranateDemoProfile,tab,s);assert.equal(t.current,null);
+  assert.equal(t.next,rankedBrandOptions(pomegranateDemoProfile,tab)[0]);assert.ok(!t.more.includes(t.next));
+  assert.deepEqual([t.next,...t.more].sort(),[...rankedBrandOptions(pomegranateDemoProfile,tab)].sort());
+  // An original option in use: it is card 1, card 2 is the top other option, More has neither.
+  const plain={palette:0,font:3,mark:5,pattern:2};const key=tab==='Type'?'font':tab==='Logo'?'mark':'pattern';
+  const o=brandTabPicks(pomegranateDemoProfile,tab,plain,'');assert.equal(o.current,plain[key]);assert.notEqual(o.next,o.current);
+  assert.ok(!o.more.includes(o.current!)&&!o.more.includes(o.next));assert.equal(o.more.length,rankedBrandOptions(pomegranateDemoProfile,tab).length-2);
+ }
+ assert.equal(brandOptionName('Logo',4),'Sun and name');assert.equal(brandCurrentName({palette:0,font:0,mark:4,pattern:0},'Logo'),'Sun and name');
+ const tsx=readFileSync(new URL('../src/RefinedBrandFlow.tsx',import.meta.url),'utf8');
+ // The current card is pressed and says it is in use; Logo pick and More samples render BrandLogo with the farm name.
+ assert.match(tsx,/selected`\} aria-pressed=\{true\}/);assert.match(tsx,/In your brand now/);assert.match(tsx,/'logos'/);
+ assert.match(tsx,/refined-logo-sample"[^>]*><BrandLogo selection=\{\{\.\.\.withoutTheme\(selection,'Logo'\),mark:index\}\} name=\{profile\.farmName\}/);
+ assert.match(tsx,/tab==='Logo'\?<BrandLogo selection=\{\{\.\.\.withoutTheme\(selection,'Logo'\),mark:index\}\} name=\{profile\.farmName\}/);
+ assert.doesNotMatch(tsx,/<BrandMark selection=\{\{\.\.\.selection,mark:index\}\}/);
+ for(const [file,rule] of [['brand-refined.css','.refined-sprout-label'],['onboarding-added.css','.farm-sprout-label'],['packaging-v3.css','.pv3-sprout-label']])assert.match(readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),new RegExp(rule.replace('.','\\.')+'\\{[^}]*gap:8px'));
+});

@@ -99,6 +99,24 @@ export function rankedBrandOptions(profile:FarmerProfile,tab:BrandTab,request=''
  if(tab==='Pattern'){if(/dot|simple/.test(q))prefer(1);if(/line|bold/.test(q))prefer(2);if(/no pattern|plain|none/.test(q))prefer(3);if(/hand.drawn|leaf/.test(q))prefer(0);}
  return order;
 }
+// Make it yours (Type, Logo, Pattern): card 1 is the tab's current choice, card 2 is Sprout's top ranked option that
+// differs from it, and More holds the rest. A theme choice (type system, wordmark, tile) is current only, so it
+// shows in card 1 and nowhere else. current is null when the theme choice is in use.
+const optionKey={Type:'font',Logo:'mark',Pattern:'pattern'} as const;
+export function brandThemeChoice(selection:BrandSelection,tab:Exclude<BrandTab,'Colour'>):LookTheme|undefined{return tab==='Type'?selection.typeSystem:tab==='Logo'?(selection.wordmark?selection.typeSystem??selection.tile:undefined):selection.tile;}
+export function brandTabPicks(profile:FarmerProfile,tab:Exclude<BrandTab,'Colour'>,selection:BrandSelection,request=''):{current:number|null;next:number;more:number[]}{
+ const themed=tab==='Type'?!!selection.typeSystem:tab==='Logo'?!!selection.wordmark:!!selection.tile;
+ const current=themed?null:selection[optionKey[tab]];
+ const ranked=rankedBrandOptions(profile,tab,request).filter(index=>index!==current);
+ return {current,next:ranked[0],more:ranked.slice(1)};
+}
+// The name a tab's option goes by on Make it yours. Logo options are whole logos: a mark with the farm name.
+export function brandOptionName(tab:Exclude<BrandTab,'Colour'>,index:number){return tab==='Type'?brandLogoFonts[index]:tab==='Logo'?`${brandMarks[index]} and name`:brandPatterns[index];}
+export function brandCurrentName(selection:BrandSelection,tab:Exclude<BrandTab,'Colour'>){
+ if(tab==='Type')return brandFontName(selection);
+ if(tab==='Logo')return selection.wordmark?'Wordmark':brandOptionName('Logo',selection.mark);
+ return selection.tile?PATTERN_NAME[selection.tile]:brandPatterns[selection.pattern];
+}
 // Based on your philosophy: “…”. The quote is the farmer's own sentence, unchanged.
 export const lookReason=(source:{label:string;quote:string})=>`Based on ${source.label.replace(/^Your\b/,'your')}: “${source.quote}”`;
 // The three looks are the farm's three highest-scoring themes, named after the theme and explained by the sentence

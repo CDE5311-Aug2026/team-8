@@ -34,7 +34,7 @@
 .pv3-line-label,.pv3 .pv3-option-line small{font:400 12px/16px 'Figtree',sans-serif;color:#6e6e69}
 .pv3-quote{font:400 13px/18px 'Figtree',sans-serif;color:#2a2a27;overflow-wrap:anywhere}
 .pv3-flat>svg{display:block;width:100%;height:auto}
-.pv3-sprout-label{display:flex;align-items:center;gap:6px;color:#074226;font:600 12px/16px 'Figtree',sans-serif;min-height:18px}
+.pv3-sprout-label{display:flex;align-items:center;gap:8px;color:#074226;font:600 12px/16px 'Figtree',sans-serif;min-height:18px}
 .pv3-sprout-label>img{width:18px;height:18px;display:block}
 
 .pv3-flat{display:block;width:100%;border-radius:8px;overflow:hidden;background:#f5f5f2}
