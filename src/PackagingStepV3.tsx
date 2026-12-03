@@ -7,7 +7,7 @@ import {pomegranateDemoProfile,type BrandKit} from '../shared/branding';
 import {surfaceFor} from '../shared/packOptions';
 import {composeForm,fillSurface,uniqueIds,type PackForm,type PackLayoutV3} from '../shared/packTemplates';
 import {FORM_TEMPLATES,PATTERN_TILES,SURFACE_TEMPLATES} from '../shared/templates/index';
-import {demoOptions,formChoices,formReason,LAYOUT_LABEL,opaquePixels,packBand,packBrandFor,sourceLabel,surfaceValues,usedRows} from './packStepV3';
+import {demoOptions,formChoices,formReason,opaquePixels,packBand,packBrandForTheme,sourceLabel,surfaceValues,usedRows} from './packStepV3';
 import {readPixels} from './photoPixels';
 import {brandRefinedAssets as a} from './brandRefinedAssets';
 import './packFonts';
@@ -20,9 +20,9 @@ export const toDataUrl=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const
 // Markup comes from the app's own templates; every farm value in it is escaped by fillSurface.
 const Svg=({svg,className}:{svg:string;className:string})=><div className={className} aria-hidden="true" dangerouslySetInnerHTML={{__html:svg}}/>;
 // Option mockups fill the card's width and crop the empty backdrop above and below the form.
-// Option previews are portrait (about 142:168): the form's 800×800 art is cropped to the pack and fruit, and the
+// Theme previews are landscape (370:268): the form's 800×800 art is cropped to the pack and fruit, and the
 // whole crop is shown (meet), so no part of the pack is cut off.
-const PREVIEW_BOX='110 120 580 686';
+const PREVIEW_BOX='-28 110 856 620';
 const cropped=(svg:string)=>svg.replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^(<svg\b[^>]*?)\s(width|height)="[^"]*"/,'$1').replace(/^(<svg\b[^>]*?)\sviewBox="[^"]*"/,`$1 viewBox="${PREVIEW_BOX}"`).replace(/^<svg\b/,'<svg preserveAspectRatio="xMidYMid meet"');
 
 export type ChosenDesign={form:PackForm;kind:'band'|'sticker';surface:string;photo:string};
@@ -32,8 +32,9 @@ export const composeChosen=(d:ChosenDesign)=>composeForm(FORM_TEMPLATES[d.form],
 export default function PackagingStepV3({product,brand,onDesign}:{product:Product;brand?:BrandKit|null;onDesign:(design:ChosenDesign)=>void}){
  const profile=pomegranateDemoProfile;
  const [options]=useState(()=>demoOptions(profile));
- const look=useMemo(()=>packBrandFor(brand),[brand]);
- const band=useMemo(()=>packBand(look,theme=>PATTERN_TILES[theme]),[look]);
+ // Each option card is one of the farm's themes, drawn in that theme's own look (fonts, pattern band, palette).
+ const looks=useMemo(()=>options.map(o=>packBrandForTheme(o.theme,brand)),[options,brand]);
+ const bands=useMemo(()=>looks.map(l=>packBand(l,theme=>PATTERN_TILES[theme])),[looks]);
  const choices=useMemo(()=>formChoices(product),[product.name,product.category,product.quantity]);
  const reason=formReason(product);
  const [main,setMain]=useState<string|null>(null);
@@ -52,14 +53,14 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
  // Each option card is one layout, so picking a card sets the layout.
  const layout:PackLayoutV3=options[pick].layout;
  const kind=surfaceFor(form);
- const used=usedRows({brand:look,form});
+ const used=usedRows({brand:looks[pick],form});
  // The flat surface opens full size on a tap: a band turns 90° so it runs the phone's height.
  const [zoom,setZoom]=useState(false);
  const zoomFrom=useRef<HTMLButtonElement>(null);
- const fill=(l:PackLayoutV3,optionIndex:number)=>main?fillSurface(SURFACE_TEMPLATES[l][kind],surfaceValues({profile,product,main,brand:look,option:options[optionIndex],band})).svg:'';
- const surface=useMemo(()=>fill(layout,pick),[main,kind,layout,pick,product,look,band]);
- const cards=useMemo(()=>options.map((o,i)=>main?cropped(composeForm(FORM_TEMPLATES[form],form,i===pick?surface:fill(o.layout,i),CUTOUT)):''),[options,main,form,pick,surface,look,band]);
- // The current choice, handed up for the screens after this one (composed only on "Use this design").
+ const fill=(l:PackLayoutV3,optionIndex:number)=>main?fillSurface(SURFACE_TEMPLATES[l][kind],surfaceValues({profile,product,main,brand:looks[optionIndex],option:options[optionIndex],band:bands[optionIndex]})).svg:'';
+ const surface=useMemo(()=>fill(layout,pick),[main,kind,layout,pick,product,looks,bands]);
+ const cards=useMemo(()=>options.map((o,i)=>main?cropped(composeForm(FORM_TEMPLATES[form],form,i===pick?surface:fill(o.layout,i),CUTOUT)):''),[options,main,form,pick,surface,looks,bands]);
+ // The current choice, handed up for the screens after this one (composed only on "Confirm the design").
  useEffect(()=>{if(surface&&photoData)onDesign({form,kind,surface,photo:photoData});},[surface,form,kind,photoData,onDesign]);
  const choose=(i:number)=>setPick(i);
 
@@ -72,22 +73,22 @@ export default function PackagingStepV3({product,brand,onDesign}:{product:Produc
    </dl>
   </section>
 
+  <section className="pv3-section" aria-labelledby="pv3-options"><h2 id="pv3-options">Design theme</h2>
+   <span className="pv3-sprout-label"><img src={a['1588:234_imgSprout']} alt=""/>Sprout AI picks for you</span>
+   <div className="pv3-options" role="radiogroup" aria-labelledby="pv3-options">
+    {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={pick===i} onClick={()=>choose(i)}>
+     {cards[i]?<Svg className="pv3-thumb" svg={cards[i]}/>:<span className="pv3-thumb"/>}
+     <span className="pv3-option-name">{o.theme}{pick===i&&<svg className="pv3-option-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span>
+     {o.why&&<span className="pv3-option-line"><span className="pv3-line-label">Line on the pack</span><span className="pv3-quote">“{o.why.quote}”</span><small>{sourceLabel(o.why.label)}</small></span>}
+    </button>)}
+   </div>
+  </section>
+
   <section className="pv3-section" aria-labelledby="pv3-form"><h2 id="pv3-form">Form</h2>
    <div className="pv3-forms" role="radiogroup" aria-labelledby="pv3-form">
     {choices.map(c=><button type="button" role="radio" key={c.form} aria-checked={form===c.form} disabled={!c.allowed} onClick={()=>setForm(c.form)}>
      <span className="pv3-tile-top"><span className="pv3-tile-icon"><FormIcon form={c.form}/></span><Radio on={form===c.form}/></span>
      <span className="pv3-tile-title">{c.label}</span>{c.suggested&&reason&&<small>Suggested: {reason}</small>}{c.note&&<small>{c.note}</small>}
-    </button>)}
-   </div>
-  </section>
-
-  <section className="pv3-section" aria-labelledby="pv3-options"><h2 id="pv3-options">Options</h2>
-   <span className="pv3-sprout-label"><img src={a['1588:234_imgSprout']} alt=""/>Sprout AI picks for you</span>
-   <div className="pv3-options" role="radiogroup" aria-labelledby="pv3-options">
-    {options.map((o,i)=><button type="button" role="radio" key={o.theme} aria-checked={pick===i} onClick={()=>choose(i)}>
-     {cards[i]?<Svg className="pv3-thumb" svg={cards[i]}/>:<span className="pv3-thumb"/>}
-     <span className="pv3-option-name">{LAYOUT_LABEL[o.layout]}{pick===i&&<svg className="pv3-option-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span>
-     {o.why&&<span className="pv3-option-line"><span className="pv3-line-label">Line on the pack</span><span className="pv3-quote">“{o.why.quote}”</span><small>{sourceLabel(o.why.label)}</small></span>}
     </button>)}
    </div>
   </section>

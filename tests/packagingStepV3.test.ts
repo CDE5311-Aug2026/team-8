@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {usedRows,formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontFacesUsed,LAYOUT_LABEL,withoutPackagingSentence,packBrandFor,packBand,packFontsFor,sourceLabel} from '../src/packStepV3.ts';
+import {packBrandForTheme,usedRows,formReason,formChoices,demoOptions,opaquePixels,surfaceValues,fontFacesUsed,LAYOUT_LABEL,withoutPackagingSentence,packBrandFor,packBand,packFontsFor,sourceLabel} from '../src/packStepV3.ts';
 import {pomegranateDemoProfile} from '../shared/branding.ts';
 import {makeBrandLooks,makeRefinedBrand,newRefinedBrandWork,withoutTheme,type BrandSelection} from '../shared/brandRefined.ts';
 import {fillSurface} from '../shared/packTemplates.ts';
@@ -145,4 +145,23 @@ test('fix round 4: "What we used" names the photo colour, the brand look and the
  const usedCard=tsx.slice(tsx.indexOf('<dl className="pv3-used">'),tsx.indexOf('</dl>'));assert.ok(!usedCard.includes('quote'));
  assert.ok(tsx.indexOf('Line on the pack')<tsx.indexOf('pv3-quote')&&tsx.indexOf('pv3-quote')<tsx.indexOf('{sourceLabel(o.why.label)}'));
  for(const v of Object.values(usedRows({brand,form:'cradle'})))assert.ok(!v.includes('·'));
+});
+test('round 6: the three options carry three different theme looks, each named after its theme',()=>{
+ const options=demoOptions();assert.deepEqual(options.map(o=>o.theme),['Orchard warmth','Made with care','Fresh from the farm']);
+ for(const brand of [null,kitFor(0),kitFor(1)]){
+  const looks=options.map(o=>packBrandForTheme(o.theme,brand));
+  assert.deepEqual(looks.map(l=>l.name),['Orchard warmth','Made with care','Fresh from the farm']);
+  assert.deepEqual(looks.map(l=>l.fonts.faces!.name.family),['Fraunces Variable','Caprasimo','Archivo Variable']);
+  assert.deepEqual(looks.map(l=>l.tile),['Orchard warmth','Made with care','Fresh from the farm']);
+  const bands=looks.map(l=>packBand(l,tile));assert.equal(new Set(bands.map(b=>b.tile)).size,3);
+  const svgs=options.map((o,i)=>fillSurface(readFileSync(new URL(`../shared/templates/surface-${o.layout}-band.svg`,import.meta.url),'utf8'),surfaceValues({profile:pomegranateDemoProfile,product:showcaseProductInfo,main:'#b0423f',brand:looks[i],option:o,band:bands[i]})).svg);
+  svgs.forEach((svg,i)=>assert.ok(svg.includes(`font-family="${looks[i].fonts.faces!.name.family}"`)));
+  assert.equal(usedRows({brand:looks[1],form:'cradle'}).brand,'From Made with care');
+ }
+ // A saved brand built on a theme carries its own customisation into that theme's card (Lora picked on the Type tab).
+ const work=newRefinedBrandWork(pomegranateDemoProfile);work.selected=1;work.selection={...withoutTheme(work.looks[1].selection,'Type'),font:8};
+ assert.equal(packBrandForTheme('Made with care',makeRefinedBrand(work,pomegranateDemoProfile)).fonts.faces!.name.family,'Lora');
+ const tsx=readFileSync(new URL('../src/PackagingStepV3.tsx',import.meta.url),'utf8');
+ assert.ok(tsx.indexOf('aria-labelledby="pv3-options"')<tsx.indexOf('aria-labelledby="pv3-form"'),'Design theme comes before Form');
+ assert.ok(tsx.includes('>Design theme</h2>'));
 });

@@ -5,7 +5,7 @@ import {pickFarmLine} from '../shared/farmLine.ts';
 import {pomegranateDemoProfile,type BrandKit,type FarmerProfile} from '../shared/branding.ts';
 import {brandColours,isRefinedBrand,logoFontFaces,makeBrandLooks,type BrandSelection} from '../shared/brandRefined.ts';
 import {BRAND_PALETTE_LIBRARY,paletteIndex,type BrandPaletteSet} from '../shared/brandPalettes.ts';
-import {brandBandFor,LOOK_THEMES,originalPatternTile,THEME_DEFAULT_SET,TYPE_SYSTEMS,type LookTheme} from '../shared/brandLook.ts';
+import {brandBandFor,isLookTheme,LOOK_THEMES,originalPatternTile,THEME_DEFAULT_SET,TYPE_SYSTEMS,type LookTheme} from '../shared/brandLook.ts';
 import type {BrandBand,PackForm,PackFonts,PackLayoutV3,SurfaceValues} from '../shared/packTemplates.ts';
 
 type Product={name:string;category:string;quantity:string;gift?:boolean};
@@ -38,6 +38,17 @@ export function packBrandFor(brand?:BrandKit|null):PackBrand{
  const base=BRAND_PALETTE_LIBRARY[paletteIndex(THEME_DEFAULT_SET[s.tile??LOOK_THEMES[0]])];
  const set=s.library!==undefined?BRAND_PALETTE_LIBRARY[s.library]:{...base,name:p.name,main:p.main,tint:p.light};
  return {name,set,fonts:packFontsForSelection(s),tile:s.tile??null,pattern:s.pattern};
+}
+// The brand for one option card. Each option is one of the farm's themes and is drawn in that theme's own look: its
+// type system, its pattern tile and its palette set. If the saved brand is built on that same theme, the saved
+// brand's own choices are used (so a farmer's customisation carries through). A theme without a look of its own
+// (outside the three) keeps the saved brand, as before. The card is always named after its theme.
+export function packBrandForTheme(theme:string,brand?:BrandKit|null):PackBrand{
+ const saved=packBrandFor(brand);
+ if(!isLookTheme(theme))return {...saved,name:theme};
+ const s=isRefinedBrand(brand)?brand.refined.selection:null;
+ if(s&&(s.typeSystem===theme||(!s.typeSystem&&s.tile===theme)))return {...saved,name:theme};
+ return {name:theme,set:BRAND_PALETTE_LIBRARY[paletteIndex(THEME_DEFAULT_SET[theme])],fonts:packFontsFor(theme),tile:theme,pattern:0};
 }
 // The band strip for a brand: its theme tile, or its Pattern-tab pattern in cream on the main colour.
 export function packBand(brand:PackBrand,rawTile:(theme:LookTheme)=>string):BrandBand{

@@ -22,11 +22,11 @@
 .pv3-tile-title{font:600 16px/22px 'Figtree',sans-serif;color:#1a1a18}
 .pv3 .pv3-forms small{font:400 12px/16px 'Figtree',sans-serif;color:#6e6e69}
 
-/* Options: Style option cards, two columns; the third sits alone at column width. */
-.pv3-options{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:12px;align-items:start}
+/* Design theme: one large card per theme, one column. */
+.pv3-options{display:flex;flex-direction:column;gap:12px}
 .v2 .pv3 .pv3-options>button{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0;padding:6px;text-align:left;border:1px solid #e0e0dc;border-radius:16px;background:white}
 .v2 .pv3 .pv3-options>button[aria-checked=true]{border:2px solid #074226;padding:5px}
-.pv3-thumb{display:block;width:100%;aspect-ratio:142/168;border-radius:12px;overflow:hidden;background:#f5f5f2}
+.pv3-thumb{display:block;width:100%;aspect-ratio:370/268;border-radius:12px;overflow:hidden;background:#f5f5f2}
 .pv3-thumb>svg{display:block;width:100%;height:100%}
 .pv3-option-name{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 6px;font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
 .pv3-option-check{flex:none;color:#074226}
