@@ -104,11 +104,28 @@ export function rankedBrandOptions(profile:FarmerProfile,tab:BrandTab,request=''
 // shows in card 1 and nowhere else. current is null when the theme choice is in use.
 const optionKey={Type:'font',Logo:'mark',Pattern:'pattern'} as const;
 export function brandThemeChoice(selection:BrandSelection,tab:Exclude<BrandTab,'Colour'>):LookTheme|undefined{return tab==='Type'?selection.typeSystem:tab==='Logo'?(selection.wordmark?selection.typeSystem??selection.tile:undefined):selection.tile;}
-export function brandTabPicks(profile:FarmerProfile,tab:Exclude<BrandTab,'Colour'>,selection:BrandSelection,request=''):{current:number|null;next:number;more:number[]}{
- const themed=tab==='Type'?!!selection.typeSystem:tab==='Logo'?!!selection.wordmark:!!selection.tile;
- const current=themed?null:selection[optionKey[tab]];
+// What the farmer sees for an option: the face, the mark (none for the wordmark) or the pattern. Card 2 skips a ranked
+// option that looks the same as card 1, e.g. Fraunces when the current type system's logo face is Fraunces.
+function lookOf(selection:BrandSelection,tab:Exclude<BrandTab,'Colour'>){return tab==='Type'?(selection.typeSystem?TYPE_SYSTEMS[selection.typeSystem].display:brandLogoFonts[selection.font]):tab==='Logo'?(selection.wordmark?'wordmark':brandMarks[selection.mark]):(selection.tile?PATTERN_NAME[selection.tile]:brandPatterns[selection.pattern]);}
+const themedOn=(selection:BrandSelection,tab:Exclude<BrandTab,'Colour'>)=>tab==='Type'?!!selection.typeSystem:tab==='Logo'?!!selection.wordmark:!!selection.tile;
+// The chosen look's own theme option for a tab (type system, wordmark, tile), when the look has one.
+export function lookThemeOption(look:BrandSelection|undefined,tab:Exclude<BrandTab,'Colour'>):Partial<BrandSelection>|null{
+ if(!look)return null;
+ if(tab==='Type')return look.typeSystem?{typeSystem:look.typeSystem}:null;
+ if(tab==='Logo')return look.wordmark?{wordmark:true}:null;
+ return look.tile?{tile:look.tile}:null;
+}
+// Tapping the look's theme option in More puts it back on top of the current selection.
+export const withThemeOption=(selection:BrandSelection,option:Partial<BrandSelection>):BrandSelection=>({...selection,...option});
+export function brandTabPicks(profile:FarmerProfile,tab:Exclude<BrandTab,'Colour'>,selection:BrandSelection,request='',look?:BrandSelection):{current:number|null;next:number;more:number[];theme:Partial<BrandSelection>|null}{
+ const current=themedOn(selection,tab)?null:selection[optionKey[tab]];
  const ranked=rankedBrandOptions(profile,tab,request).filter(index=>index!==current);
- return {current,next:ranked[0],more:ranked.slice(1)};
+ const seen=lookOf(selection,tab);
+ const next=ranked.find(index=>lookOf({...withoutTheme(selection,tab),[optionKey[tab]]:index},tab)!==seen)??ranked[0];
+ // The look's theme option, when it is not the current choice, leads More so it stays reachable.
+ const option=lookThemeOption(look,tab);
+ const theme=option&&!themedOn(selection,tab)?option:null;
+ return {current,next,more:ranked.filter(index=>index!==next),theme};
 }
 // The name a tab's option goes by on Make it yours. Logo options are whole logos: a mark with the farm name.
 export function brandOptionName(tab:Exclude<BrandTab,'Colour'>,index:number){return tab==='Type'?brandLogoFonts[index]:tab==='Logo'?`${brandMarks[index]} and name`:brandPatterns[index];}

@@ -158,3 +158,5 @@
 .refined-more .logo-tile.selected{border:2px solid #074226;padding:9px}
 .refined-more .logo-tile>.refined-logo{flex-wrap:wrap;font-size:15px;line-height:20px;text-align:center}
 .refined-pick>.look-tile.refined-pattern-sample{width:44px;height:44px}
+/* Logo board with a wordmark: the wordmark on light, main and off-white, sized to fit a third. */
+.refined-board .wordmark-row .refined-logo{font-size:15px;line-height:18px;text-align:center}

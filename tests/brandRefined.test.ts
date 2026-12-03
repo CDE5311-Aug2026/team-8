@@ -129,7 +129,7 @@ test('Make it yours picks start with the current choice; More never repeats a pi
  for(const tab of ['Type','Logo','Pattern'] as const){
   // Theme choice in use: card 1 is the theme choice only; card 2 and More cover every option once.
   const t=brandTabPicks(pomegranateDemoProfile,tab,s);assert.equal(t.current,null);
-  assert.equal(t.next,rankedBrandOptions(pomegranateDemoProfile,tab)[0]);assert.ok(!t.more.includes(t.next));
+  assert.ok(!t.more.includes(t.next));
   assert.deepEqual([t.next,...t.more].sort(),[...rankedBrandOptions(pomegranateDemoProfile,tab)].sort());
   // An original option in use: it is card 1, card 2 is the top other option, More has neither.
   const plain={palette:0,font:3,mark:5,pattern:2};const key=tab==='Type'?'font':tab==='Logo'?'mark':'pattern';
@@ -144,4 +144,31 @@ test('Make it yours picks start with the current choice; More never repeats a pi
  assert.match(tsx,/tab==='Logo'\?<BrandLogo selection=\{\{\.\.\.withoutTheme\(selection,'Logo'\),mark:index\}\} name=\{profile\.farmName\}/);
  assert.doesNotMatch(tsx,/<BrandMark selection=\{\{\.\.\.selection,mark:index\}\}/);
  for(const [file,rule] of [['brand-refined.css','.refined-sprout-label'],['onboarding-added.css','.farm-sprout-label'],['packaging-v3.css','.pv3-sprout-label']])assert.match(readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8'),new RegExp(rule.replace('.','\\.')+'\\{[^}]*gap:8px'));
+});
+
+test('Fix 7b: card 2 looks different from card 1, the look theme option stays reachable, reference lines share one format',async()=>{
+ const {pomegranateDemoProfile:mei}=await import('../shared/branding.ts');
+ const {brandTabPicks,brandCurrentName,withThemeOption,withoutTheme}=await import('../shared/brandRefined.ts');
+ const {referenceLine,quoteExcerpt,farmBrandAnchor}=await import('../shared/brandFarmContext.ts');
+ const {readFileSync}=await import('node:fs');
+ const look=makeBrandLooks(mei)[0].selection;
+ // Orchard warmth's logo face is Fraunces, so card 2 on Type skips Fraunces for Caprasimo; Fraunces stays in More.
+ const type=brandTabPicks(mei,'Type',look,'',look);assert.equal(brandLogoFonts[type.next],'Caprasimo');assert.ok(type.more.includes(brandLogoFonts.indexOf('Fraunces')));assert.equal(type.theme,null);
+ // Switching away on each tab puts the look's theme option first in More; tapping it restores the theme choice.
+ for(const tab of ['Type','Logo','Pattern'] as const){
+  const before=brandTabPicks(mei,tab,look,'',look);const key=tab==='Type'?'font':tab==='Logo'?'mark':'pattern';
+  const switched={...withoutTheme(look,tab),[key]:before.next};
+  const after=brandTabPicks(mei,tab,switched,'',look);assert.ok(after.theme,`${tab} theme option offered`);assert.equal(after.current,before.next);
+  const restored=withThemeOption(switched,after.theme!);assert.equal(brandCurrentName(restored,tab),brandCurrentName(look,tab));
+  assert.equal(brandTabPicks(mei,tab,restored,'',look).theme,null);
+ }
+ // One format: Label: “quote” with nothing after; a period is added inside when the text has none; long text is cut at a word.
+ assert.equal(referenceLine('Your philosophy',mei.philosophy),'Your philosophy: “Let each fruit ripen on the tree, and pick it only when it is ready.”');
+ assert.equal(referenceLine('Your story','Ripe.'),'Your story: “Ripe.”');
+ const long=farmBrandAnchor(mei,0);assert.ok(long.endsWith('…”'),long);assert.ok(!/”\./.test(long));
+ const cut=quoteExcerpt(mei.story).slice(0,-1);assert.ok(mei.story.startsWith(cut)&&/[\s,]/.test(mei.story[cut.length]),cut);
+ for(const index of [0,1,2])assert.ok(!/”\./.test(farmBrandAnchor(mei,index)));
+ assert.equal(quoteExcerpt('word '.repeat(40),20),'word word word word…');
+ const tsx=readFileSync(new URL('../src/RefinedBrandFlow.tsx',import.meta.url),'utf8');assert.match(tsx,/referenceLine\(themeSource\.label,themeSource\.quote\)/);
+ const board=readFileSync(new URL('../src/BrandBoard.tsx',import.meta.url),'utf8');assert.match(board,/selection\.wordmark\?<div className="refined-board-row thirds wordmark-row">/);assert.match(board,/#fcfcfa/);
 });

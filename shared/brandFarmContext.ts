@@ -14,7 +14,15 @@ const themes:Theme[]=[
  {match:/orchard|fruits?|mango|citrus|berries|jam/,name:'Orchard warmth',prompt:'Bring out our orchard colours',choices:{Colour:[2,1],Type:[2,5],Logo:[4,2],Pattern:[1,0]}},
  {match:/minimal|simplicity|simple|uncluttered/,name:'Quiet simplicity',prompt:'Keep it simple and uncluttered',choices:{Colour:[5,0],Type:[6,3],Logo:[0,3],Pattern:[3,2]}},
 ];
-const excerpt=(text:string,max=100)=>{const clean=text.trim().replace(/\s+/g,' ');return clean.length<=max?clean:clean.slice(0,max).trimEnd()+'…';};
+// A reference line, one format everywhere: Label: “quote”. A whole quote ends with its own punctuation, or a period
+// inside the quote; a long one is cut at a word boundary and ends with …. Nothing follows the closing quote.
+export function quoteExcerpt(text:string,max=100){
+ const clean=text.trim().replace(/\s+/g,' ');
+ if(clean.length<=max)return /[.!?…]$/.test(clean)?clean:clean+'.';
+ const head=clean.slice(0,max+1),at=head.lastIndexOf(' ');
+ return (at>0?head.slice(0,at):clean.slice(0,max)).replace(/[\s,;:.!?—–-]+$/,'')+'…';
+}
+export const referenceLine=(label:string,text:string,max=100)=>`${label}: “${quoteExcerpt(text,max)}”`;
 function evidence(profile:FarmerProfile){return [
  {label:'Your story',text:profile.story,weight:2},
  {label:'Your philosophy',text:profile.philosophy,weight:3},
@@ -34,7 +42,7 @@ export function farmBrandAnchor(profile:FarmerProfile,index:number){
  const source=index===0?profile.story:index===1?profile.philosophy:profile.products;
  const label=index===0?'Your story':index===1?'Your philosophy':'What you grow';
  const fallback=evidence(profile)[0];
- return `${source.trim()?label:fallback.label}: “${excerpt(source.trim()?source:fallback.text)}”.`;
+ return referenceLine(source.trim()?label:fallback.label,source.trim()?source:fallback.text);
 }
 export function farmBrandLookName(profile:FarmerProfile,index:number){
  const source=index===0?profile.story:index===1?profile.philosophy:profile.products;
