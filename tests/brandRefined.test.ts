@@ -172,3 +172,9 @@ test('Fix 7b: card 2 looks different from card 1, the look theme option stays re
  const tsx=readFileSync(new URL('../src/RefinedBrandFlow.tsx',import.meta.url),'utf8');assert.match(tsx,/referenceLine\(themeSource\.label,themeSource\.quote\)/);
  const board=readFileSync(new URL('../src/BrandBoard.tsx',import.meta.url),'utf8');assert.match(board,/selection\.wordmark\?<div className="refined-board-row thirds wordmark-row">/);assert.match(board,/#fcfcfa/);
 });
+
+test('Logo board shows the whole logo in every cell, never a bare mark',async()=>{
+ const {readFileSync}=await import('node:fs');const board=readFileSync(new URL('../src/BrandBoard.tsx',import.meta.url),'utf8');
+ const logo=board.slice(board.indexOf("focus==='Logo'"),board.indexOf("focus==='Pattern'"));
+ assert.ok(!logo.includes('<BrandMark'));assert.equal((logo.match(/<BrandLogo/g)||[]).length,7);
+});
