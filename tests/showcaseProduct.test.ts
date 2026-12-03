@@ -34,3 +34,13 @@ test('legacy migration preserves showcase uploads across draft and published rel
  migrateLegacySamplePhotos({length:keys.length,key:i=>keys[i],getItem:key=>records[key],setItem:(key,value)=>{records[key]=value;}});
  assert.deepEqual(records,before);
 });
+
+test('a saved showcase design is valid only with a known form, kind and an svg surface',async()=>{
+ const {validShowcaseDesign}=await import('../shared/showcaseProduct.ts');
+ assert.equal(validShowcaseDesign({form:'bag',kind:'band',surface:'<svg xmlns="http://www.w3.org/2000/svg"></svg>'}),true);
+ assert.equal(validShowcaseDesign({form:'sack',kind:'band',surface:'<svg></svg>'}),false);
+ assert.equal(validShowcaseDesign({form:'bag',kind:'poster',surface:'<svg></svg>'}),false);
+ assert.equal(validShowcaseDesign({form:'bag',kind:'band',surface:'<script></script>'}),false);
+ assert.equal(validShowcaseDesign({form:'bag',kind:'band',surface:'<svg>'+'x'.repeat(200000)+'</svg>'}),false);
+ assert.equal(validShowcaseDesign(null),false);
+});

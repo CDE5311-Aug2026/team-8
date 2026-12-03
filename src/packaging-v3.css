@@ -1,0 +1,59 @@
+.pv3{display:flex;flex-direction:column;gap:24px;min-width:0}
+.pv3-section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pv3-section>h2{font:600 14px/20px 'Figtree',sans-serif;margin:0;color:#1a1a18}
+.pv3 small{font-weight:400;font-size:12px;line-height:16px;color:#55554f}
+.v2 .pv3 button{font-family:'Figtree',sans-serif;font-weight:400;color:#1a1a18;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.pv3 button:focus-visible{outline:3px solid #19a35a;outline-offset:2px}
+
+/* What we used: Detail rows, as the brand kit's .refined-kit-details (no chevrons, no dividers). */
+.pv3-used{display:flex;flex-direction:column;margin:0;padding:4px 0;border-radius:20px;background:white}
+.pv3-used>div{min-height:48px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.pv3-used dt{font:400 14px/20px 'Figtree',sans-serif;color:#3b3b38}
+.pv3-used dd{margin:0 0 0 auto;max-width:60%;text-align:right;overflow-wrap:anywhere;font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
+
+/* Form: Choice tiles, two columns. Selected is a 2px border; the padding gives back the extra pixel. */
+.pv3-forms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v2 .pv3 .pv3-forms>button{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:126px;padding:16px;text-align:left;border:1px solid #e0e0dc;border-radius:16px;background:white}
+.v2 .pv3 .pv3-forms>button[aria-checked=true]{border:2px solid #074226;padding:15px}
+.v2 .pv3 .pv3-forms>button:disabled{cursor:not-allowed;opacity:.45}
+.pv3-tile-top{display:flex;align-items:flex-start;justify-content:space-between}
+.pv3-tile-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#f2f2ef;color:#1a1a18}
+.pv3-radio{display:block;flex:none}
+.pv3-tile-title{font:600 16px/22px 'Figtree',sans-serif;color:#1a1a18}
+.pv3 .pv3-forms small{font:400 12px/16px 'Figtree',sans-serif;color:#6e6e69}
+
+/* Design theme: one large card per theme, one column. */
+.pv3-options{display:flex;flex-direction:column;gap:12px}
+.v2 .pv3 .pv3-options>button{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0;padding:6px;text-align:left;border:1px solid #e0e0dc;border-radius:16px;background:white}
+.v2 .pv3 .pv3-options>button[aria-checked=true]{border:2px solid #074226;padding:5px}
+.pv3-thumb{display:block;width:100%;aspect-ratio:370/268;border-radius:12px;overflow:hidden;background:#f5f5f2}
+.pv3-thumb>svg{display:block;width:100%;height:100%}
+.pv3-option-name{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 6px;font:600 14px/20px 'Figtree',sans-serif;color:#1a1a18}
+.pv3-option-check{flex:none;color:#074226}
+.pv3-option-line{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 6px 6px}
+.pv3-line-label,.pv3 .pv3-option-line small{font:400 12px/16px 'Figtree',sans-serif;color:#6e6e69}
+.pv3-quote{font:400 13px/18px 'Figtree',sans-serif;color:#2a2a27;overflow-wrap:anywhere}
+.pv3-flat>svg{display:block;width:100%;height:auto}
+.pv3-sprout-label{display:flex;align-items:center;gap:8px;color:#074226;font:600 12px/16px 'Figtree',sans-serif;min-height:18px}
+.pv3-sprout-label>img{width:18px;height:18px;display:block}
+
+.pv3-flat{display:block;width:100%;border-radius:8px;overflow:hidden;background:#f5f5f2}
+.v2 .pv3 .pv3-flat-open{display:flex;justify-content:center;width:100%;padding:0;border:0;background:none;border-radius:8px}
+.pv3-flat-hint{margin-top:-4px}
+/* Full-size flat surface: Neutral/900 backdrop, a fade of 180ms, none with reduced motion. */
+.pv3-zoom{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(26,26,24,.92);animation:pv3-fade 0.18s ease-out}
+@keyframes pv3-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pv3-zoom{animation:none}}
+.v2 .pv3-zoom .pv3-zoom-close{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:22px;background:none;color:#fbf6ea}
+.pv3-zoom-close:focus-visible{outline:3px solid #19a35a;outline-offset:2px}
+.pv3-zoom-surface>svg{display:block;width:100%;height:auto}
+/* The band (1280×180) runs the height of the screen, turned a quarter. */
+.pv3-zoom-band{position:absolute;left:50%;top:50%;width:min(calc(100dvh - 120px),calc((100vw - 32px)*1280/180));transform:translate(-50%,-50%) rotate(90deg)}
+.pv3-zoom-sticker{width:min(calc(100vw - 32px),calc((100dvh - 120px)*400/440))}
+.pv3-flat-band{min-height:48px}
+.pv3-flat-sticker{width:min(100%,240px);align-self:center;min-height:120px}
+
+@media(hover:hover){
+ .v2 .pv3 .pv3-forms>button:not(:disabled):not([aria-checked=true]):hover,.v2 .pv3 .pv3-options>button:not([aria-checked=true]):hover{border-color:#9a9a94}
+}
+@media(prefers-reduced-motion:reduce){.pv3 button{transition:none}}

@@ -1,0 +1,93 @@
+<svg width="800" height="400" viewBox="0 0 800 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Generated illustration" clip-path="url(#clip0_0_1)">
+<g id="ochre-ground">
+<path id="Vector" d="M800 0H0V400H800V0Z" fill="#E8CF9C"/>
+</g>
+<g id="vertical-paper-strips">
+<path id="Vector_2" d="M12 0H46V400H12V0ZM54 0H88V400H54V0Z" fill="#F2DFB8"/>
+<path id="Vector_3" d="M112 0H146V400H112V0ZM154 0H188V400H154V0Z" fill="#F2DFB8"/>
+<path id="Vector_4" d="M212 0H246V400H212V0ZM254 0H288V400H254V0Z" fill="#F2DFB8"/>
+<path id="Vector_5" d="M312 0H346V400H312V0ZM354 0H388V400H354V0Z" fill="#F2DFB8"/>
+<path id="Vector_6" d="M412 0H446V400H412V0ZM454 0H488V400H454V0Z" fill="#F2DFB8"/>
+<path id="Vector_7" d="M512 0H546V400H512V0ZM554 0H588V400H554V0Z" fill="#F2DFB8"/>
+<path id="Vector_8" d="M612 0H646V400H612V0ZM654 0H688V400H654V0Z" fill="#F2DFB8"/>
+<path id="Vector_9" d="M712 0H746V400H712V0ZM754 0H788V400H754V0Z" fill="#F2DFB8"/>
+</g>
+<g id="horizontal-paper-strips">
+<path id="Vector_10" opacity="0.25" d="M0 15H800V49H0V15ZM0 57H800V91H0V57ZM0 115H800V149H0V115ZM0 157H800V191H0V157ZM0 215H800V249H0V215ZM0 257H800V291H0V257ZM0 315H800V349H0V315ZM0 357H800V391H0V357Z" fill="#C8891E"/>
+<path id="Vector_11" d="M0 12H800V46H0V12ZM0 54H800V88H0V54Z" fill="#F8EAD0"/>
+<path id="Vector_12" d="M0 112H800V146H0V112ZM0 154H800V188H0V154Z" fill="#F8EAD0"/>
+<path id="Vector_13" d="M0 212H800V246H0V212ZM0 254H800V288H0V254Z" fill="#F8EAD0"/>
+<path id="Vector_14" d="M0 312H800V346H0V312ZM0 354H800V388H0V354Z" fill="#F8EAD0"/>
+</g>
+<g id="weave-overpass-01">
+<path id="Vector_15" opacity="0.24" d="M46 12H49V88H46V12ZM88 12H91V88H88V12Z" fill="#C8891E"/>
+<path id="Vector_16" d="M12 9H46V93H12V9ZM54 9H88V93H54V9Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-02">
+<path id="Vector_17" opacity="0.24" d="M246 12H249V88H246V12ZM288 12H291V88H288V12Z" fill="#C8891E"/>
+<path id="Vector_18" d="M212 9H246V93H212V9ZM254 9H288V93H254V9Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-03">
+<path id="Vector_19" opacity="0.24" d="M446 12H449V88H446V12ZM488 12H491V88H488V12Z" fill="#C8891E"/>
+<path id="Vector_20" d="M412 9H446V93H412V9ZM454 9H488V93H454V9Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-04">
+<path id="Vector_21" opacity="0.24" d="M646 12H649V88H646V12ZM688 12H691V88H688V12Z" fill="#C8891E"/>
+<path id="Vector_22" d="M612 9H646V93H612V9ZM654 9H688V93H654V9Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-05">
+<path id="Vector_23" opacity="0.24" d="M146 112H149V188H146V112ZM188 112H191V188H188V112Z" fill="#C8891E"/>
+<path id="Vector_24" d="M112 109H146V193H112V109ZM154 109H188V193H154V109Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-06">
+<path id="Vector_25" opacity="0.24" d="M346 112H349V188H346V112ZM388 112H391V188H388V112Z" fill="#C8891E"/>
+<path id="Vector_26" d="M312 109H346V193H312V109ZM354 109H388V193H354V109Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-07">
+<path id="Vector_27" opacity="0.24" d="M546 112H549V188H546V112ZM588 112H591V188H588V112Z" fill="#C8891E"/>
+<path id="Vector_28" d="M512 109H546V193H512V109ZM554 109H588V193H554V109Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-08">
+<path id="Vector_29" opacity="0.24" d="M746 112H749V188H746V112ZM788 112H791V188H788V112Z" fill="#C8891E"/>
+<path id="Vector_30" d="M712 109H746V193H712V109ZM754 109H788V193H754V109Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-09">
+<path id="Vector_31" opacity="0.24" d="M46 212H49V288H46V212ZM88 212H91V288H88V212Z" fill="#C8891E"/>
+<path id="Vector_32" d="M12 209H46V293H12V209ZM54 209H88V293H54V209Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-10">
+<path id="Vector_33" opacity="0.24" d="M246 212H249V288H246V212ZM288 212H291V288H288V212Z" fill="#C8891E"/>
+<path id="Vector_34" d="M212 209H246V293H212V209ZM254 209H288V293H254V209Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-11">
+<path id="Vector_35" opacity="0.24" d="M446 212H449V288H446V212ZM488 212H491V288H488V212Z" fill="#C8891E"/>
+<path id="Vector_36" d="M412 209H446V293H412V209ZM454 209H488V293H454V209Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-12">
+<path id="Vector_37" opacity="0.24" d="M646 212H649V288H646V212ZM688 212H691V288H688V212Z" fill="#C8891E"/>
+<path id="Vector_38" d="M612 209H646V293H612V209ZM654 209H688V293H654V209Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-13">
+<path id="Vector_39" opacity="0.24" d="M146 312H149V388H146V312ZM188 312H191V388H188V312Z" fill="#C8891E"/>
+<path id="Vector_40" d="M112 309H146V393H112V309ZM154 309H188V393H154V309Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-14">
+<path id="Vector_41" opacity="0.24" d="M346 312H349V388H346V312ZM388 312H391V388H388V312Z" fill="#C8891E"/>
+<path id="Vector_42" d="M312 309H346V393H312V309ZM354 309H388V393H354V309Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-15">
+<path id="Vector_43" opacity="0.24" d="M546 312H549V388H546V312ZM588 312H591V388H588V312Z" fill="#C8891E"/>
+<path id="Vector_44" d="M512 309H546V393H512V309ZM554 309H588V393H554V309Z" fill="#F2DFB8"/>
+</g>
+<g id="weave-overpass-16">
+<path id="Vector_45" opacity="0.24" d="M746 312H749V388H746V312ZM788 312H791V388H788V312Z" fill="#C8891E"/>
+<path id="Vector_46" d="M712 309H746V393H712V309ZM754 309H788V393H754V309Z" fill="#F2DFB8"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1">
+<rect width="800" height="400" fill="white"/>
+</clipPath>
+</defs>
+</svg>

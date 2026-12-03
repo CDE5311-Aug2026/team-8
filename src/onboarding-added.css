@@ -3,7 +3,7 @@
 .onboarding-expanded .v2-title h1{font:700 28px/34px 'Bricolage Grotesque',sans-serif;letter-spacing:-.56px;flex:1;min-width:0;overflow-wrap:anywhere}
 .onboarding-expanded .v2-title>span{font:600 12px/16px 'Figtree',sans-serif;background:#f1f1ee;border-radius:6px;color:#3b3b38;padding:2px 8px}
 .onboarding-expanded .farm-onboarding-intro{font:400 16px/24px 'Figtree',sans-serif;color:#55554f;margin:-18px 0 0}
-.farm-sprout-label{display:flex;align-items:center;gap:6px;min-width:0;font:600 12px/16px 'Figtree',sans-serif;color:#074226}
+.farm-sprout-label{display:flex;align-items:center;gap:8px;min-width:0;font:600 12px/16px 'Figtree',sans-serif;color:#074226}
 .farm-sprout-label>img{display:block;flex:none;max-width:none}
 .farm-practice-chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .farm-practice-chips>button{display:flex;align-items:center;gap:6px;padding:0 16px;height:36px;min-height:36px;border:1px solid #e0e0dc;border-radius:999px;background:white;color:#3b3b38;font:600 14px/20px 'Figtree',sans-serif;text-align:left}

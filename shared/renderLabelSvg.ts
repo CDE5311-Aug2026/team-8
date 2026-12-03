@@ -2,7 +2,7 @@ import {botanicalMotif,hasDesignTweaks,labelTheme,sprigArt,validDesignTweaks} fr
 import {samplePackagingFor} from './samplePackaging.ts';
 import type {ProductDraft} from './productFlow.ts';
 import type {BrandKit,FarmerProfile} from './branding.ts';
-const escape=(value:string)=>value.replace(/[<>&"']/g,char=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[char]!));
+import {escapeXml as escape} from './svgText.ts';
 function wrap(value:string,length:number){return value.match(new RegExp(`.{1,${length}}(?:\\s|$)|.{1,${length}}`,'g'))||[];}
 export function renderLabelSvg(product:ProductDraft,profile:FarmerProfile,brand:BrandKit,artwork?:string,frontOnly=false){
  const template=product.labelTemplate||'botanical',botanical=template==='botanical',tweaks=validDesignTweaks(product.designTweaks)&&hasDesignTweaks(product.designTweaks)?product.designTweaks:undefined,theme=labelTheme(brand,template,tweaks),spec=samplePackagingFor(product);
