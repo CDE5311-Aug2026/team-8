@@ -7,7 +7,6 @@ import '@fontsource/palanquin/latin-400.css';
 import '@fontsource/palanquin/latin-500.css';
 import '@fontsource/lora/latin-700.css';
 import App from './App';
-import {startEmbedReport} from './embedReport';
 import {migrateLegacySamplePhotos} from '../shared/presetProduct';
 import {AccountProvider} from './AuthContext';
 import './styles.css';
@@ -29,7 +28,6 @@ if(new URLSearchParams(location.search).has('restart')){
  try{Object.keys(localStorage).filter(key=>key.startsWith('farmily')).forEach(key=>localStorage.removeItem(key));sessionStorage.clear();}catch{/* storage blocked: nothing saved to clear */}
  history.replaceState(null,'',location.pathname);
 }
-startEmbedReport();
 createRoot(document.getElementById('root')!).render(<React.StrictMode><AccountProvider><App/></AccountProvider></React.StrictMode>);
 import './shorts-v2.css';
 import './brief-v2.css';
