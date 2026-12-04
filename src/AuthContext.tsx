@@ -15,11 +15,11 @@ type Conflict={id:string;email:string;guest:Workspace;account:Workspace;version:
 const previousSessionKey='farmily-before-sample-session';
 const pendingKey='farmily-pending-account-transfer';
 function seedDemoWorkspace(){
- const current=snapshot(demoAccount.id);if(current['farmily-demo-seed-version']==='10')return;
+ const current=snapshot(demoAccount.id);if(current['farmily-demo-seed-version']==='11')return;
  if(!current['farmily-products']&&!current['farmily-draft']){restore(demoAccount.id,{...current,...demoWorkspace()});return;}
  // Version 6: the demo farm always uses the preset profile and brand (sign-up text is often test text).
  const preset=demoWorkspace();
- const next:Record<string,string>={...current,'farmily-profile':preset['farmily-profile'],'farmily-brand':preset['farmily-brand'],'farmily-demo-seed-version':'10'};if(!current['farmily-brand-page-v1'])next['farmily-brand-page-v1']=preset['farmily-brand-page-v1'];
+ const next:Record<string,string>={...current,'farmily-profile':preset['farmily-profile'],'farmily-brand':preset['farmily-brand'],'farmily-demo-seed-version':'11'};if(!current['farmily-brand-page-v1'])next['farmily-brand-page-v1']=preset['farmily-brand-page-v1'];
  for(const key of ['farmily-products','farmily-catalogue-v2','farmily-draft']){try{const value=JSON.parse(current[key]||'null');if(key==='farmily-catalogue-v2'&&Array.isArray(value))next[key]=JSON.stringify(value.map(item=>({...item,product:upgradeSampleProduct(item.product)})));else if(Array.isArray(value))next[key]=JSON.stringify(value.map(upgradeSampleProduct));else if(value&&key==='farmily-draft')next[key]=JSON.stringify(upgradeSampleProduct(value));}catch{/* Preserve malformed records for their own restore guards. */}}
  restore(demoAccount.id,next);
 }

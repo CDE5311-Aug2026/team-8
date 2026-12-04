@@ -1,7 +1,7 @@
 import type {CSSProperties} from 'react';
-import {brandColours,brandFontName,brandLogoFace,brandMainInk,isRefinedBrand,readableBrandInk,type BrandSelection,type BrandTab} from '../shared/brandRefined';
+import {brandColours,brandFontName,brandLogoFace,brandLogoFonts,brandMainInk,brandMarks,brandPalettes,brandPatterns,isRefinedBrand,readableBrandInk,type BrandSelection,type BrandTab} from '../shared/brandRefined';
 import {BRAND_CREAM,BRAND_PALETTE_LIBRARY} from '../shared/brandPalettes';
-import {faceStyle,PATTERN_BOARD_SCALE,tileDataUrl,type LookTheme} from '../shared/brandLook';
+import {faceStyle,PATTERN_BOARD_SCALE,PATTERN_NAME,tileDataUrl,type LookTheme} from '../shared/brandLook';
 import {PATTERN_TILES} from '../shared/templates/index';
 import './brandFonts';
 import type {BrandKit,FarmerProfile} from '../shared/branding';
@@ -36,6 +36,19 @@ export function LookBoard({selection,name}:{selection:BrandSelection;name:string
   {selection.tile?<BrandTile selection={selection} theme={selection.tile} className="look-board-pattern"/>:<div className="look-board-pattern on-main" style={{background:p.main}}><BrandPattern pattern={selection.pattern}/></div>}
   <div className="look-board-chips">{chips.map(([label,colour])=><span key={label}><i style={{background:colour}}/><small>{label}</small></span>)}</div>
  </div>;
+}
+// The saved brand as the brand kit shows it: the logo on the brand colour beside the mark or the pattern,
+// then what it is made of. Your brand kit (end of the brand flow) and Your brand both use it.
+export function brandKitRows(selection:BrandSelection):[string,string][]{
+ const palette=brandColours(selection);
+ return [['Brand colour',selection.signature?'From your farm photos':selection.library!==undefined?palette.name:brandPalettes[selection.palette]?.name??palette.name],
+  ['Logo font',selection.typeSystem?brandFontName(selection):brandLogoFonts[selection.font]],
+  ['Mark',selection.wordmark?'Wordmark':brandMarks[selection.mark]],
+  ['Pattern',selection.tile?PATTERN_NAME[selection.tile]:brandPatterns[selection.pattern]]];
+}
+export function BrandKitLogos({selection,name}:{selection:BrandSelection;name:string}){
+ const palette=brandColours(selection);
+ return <div className="refined-kit-logos"><div style={{background:palette.main,color:brandMainInk(selection)}}><BrandLogo selection={selection} name={name} slot="saved"/></div>{selection.wordmark&&selection.tile?<BrandTile selection={selection} theme={selection.tile}/>:<div style={{background:palette.light}}><BrandMark selection={selection} slot="saved-mark" ink={readableBrandInk(palette.light,palette.main)}/></div>}</div>;
 }
 export function BrandFarmHeader({brand,profile}:{brand:BrandKit;profile:FarmerProfile}){if(!isRefinedBrand(brand))return null;const selection=brand.refined.selection,p=brandColours(selection),ink=brandMainInk(selection);return <div className="refined-farm-heading" style={{background:p.main,color:ink}}><BrandLogo selection={selection} name={profile.farmName} slot="saved" ink={ink}/><small>{profile.location}</small></div>;}
 export function BrandFarmStrip({brand,name}:{brand?:BrandKit;name:string}){if(!isRefinedBrand(brand))return null;const s=brand.refined.selection,p=brandColours(s);return <span className="refined-farm-strip" style={{...faceStyle(brandLogoFace(s)),background:p.main,color:brandMainInk(s)}}>{name}</span>;}
