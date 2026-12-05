@@ -1,7 +1,8 @@
 import {presetFarmPhotos} from './presetProduct.ts';
 import {presetBrandPage} from './brandPage.ts';
 import {samplePackaging,sampleProductDetails,upgradeSampleProduct} from './samplePackaging.ts';
-import {sampleProfile,sampleConcepts,signature,type BrandKit} from './branding.ts';
+import {sampleProfile,signature,type BrandKit} from './branding.ts';
+import {makeRefinedBrand,newRefinedBrandWork} from './brandRefined.ts';
 import {fieldNames} from './analysis.ts';
 import type {CatalogueProduct} from './catalogue.ts';
 
@@ -9,10 +10,14 @@ import type {FarmCertificate,GrowingPractice} from './farmCredentials.ts';
 // Preset certificate for the demo farm (a placeholder file; shoppers see it as in review).
 const demoCertificate:FarmCertificate={kind:'organic',file:{name:'organic-certificate.png',type:'image/png',size:68,dataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='},issuedBy:'SFA Organic',number:'SG-ORG-2041',validUntil:'2027-06-30',status:'local-pending',localReviewAt:'2026-11-01T00:00:00.000Z'};
 export const demoProfile={...sampleProfile,farmerName:'Alex Tan',address:'Lim Chu Kang',products:'Wildflower honey, lemongrass tea, pandan kaya and mango jam',growingPractices:['Sustainable','Traditional'] as GrowingPractice[],certificate:demoCertificate,photos:presetFarmPhotos};
-export const demoBrand:BrandKit={concept:sampleConcepts[0],origin:'sample',image:null,imageSource:'none',profileSignature:signature(demoProfile),designStyle:'Minimal'};
+// The demo farm's brand is one Sprout AI makes for it in the brand flow: "Rooted in tradition" (Moss, Young Serif,
+// Seed mark, Dots), the green look, so the farm keeps its green.
+const demoBrandWork=newRefinedBrandWork(demoProfile);
+const rootedLook=demoBrandWork.looks.find(look=>look.name==='Rooted in tradition')??demoBrandWork.looks[0];
+export const demoBrand:BrandKit={...makeRefinedBrand({...demoBrandWork,selection:{...rootedLook.selection}},demoProfile),origin:'sample',profileSignature:signature(demoProfile)};
 export const demoProducts:CatalogueProduct[]=[['honey','Wildflower Honey','14.00','250 g',true],['tea','Lemongrass Tea','6.00','20 bags',true],['kaya','Pandan Kaya','9.50','200 g',true],['jam','Mango Jam','8.00','220 g',false]].map(([id,name,price,quantity,live])=>({...Object.fromEntries(fieldNames.map(key=>[key,''])),id:`demo-${id}`,name,price,quantity,category:'Other',ingredients:id==='honey'?'100% raw honey':'See product label',description:id==='honey'?'Raw honey from our hives, harvested by hand each season.':'',allergens:'None declared',ingredientsNotApplicable:false,story:demoProfile.story,currency:'SGD',brandIdentity:demoBrand,...sampleProductDetails[`demo-${id}`],samplePackaging:samplePackaging[`demo-${id}`],createdAt:'2026-10-01T09:00:00.000Z',packagingComplete:id!=='jam',labelTemplate:id==='tea'?'minimal':id==='kaya'?'market':'botanical',live:id==='honey'||id==='tea',photo:samplePackaging[`demo-${id}`].image} as CatalogueProduct)).map(product=>upgradeSampleProduct(product));
 export function demoWorkspace(){return {
- 'farmily-role':'farmer','farmily-profile':JSON.stringify(demoProfile),'farmily-brand':JSON.stringify(demoBrand),'farmily-products':JSON.stringify(demoProducts),'farmily-brand-page-v1':JSON.stringify(presetBrandPage),'farmily-account-dismissed':'true','farmily-demo-seed-version':'10',
+ 'farmily-role':'farmer','farmily-profile':JSON.stringify(demoProfile),'farmily-brand':JSON.stringify(demoBrand),'farmily-products':JSON.stringify(demoProducts),'farmily-brand-page-v1':JSON.stringify(presetBrandPage),'farmily-account-dismissed':'true','farmily-demo-seed-version':'11',
 };}
 const hash=(text:string)=>Array.from(text).reduce((value,char)=>(Math.imul(value,31)+char.charCodeAt(0))>>>0,7);
 const round=(n:number)=>Math.round(n*100)/100;

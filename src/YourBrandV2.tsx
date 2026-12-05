@@ -22,11 +22,15 @@ import '@fontsource/bree-serif/400.css';
 import '@fontsource/dm-serif-display/latin-400.css';
 import '@fontsource/oleo-script/latin-400.css';
 import {brandPageKey,restoreBrandPage,type BrandPageState} from '../shared/brandPage';
+import {isRefinedBrand} from '../shared/brandRefined';
+import {BrandKitLogos,brandKitRows} from './BrandBoard';
+import RefinedBrandFlow from './RefinedBrandFlow';
+import './brand-refined.css';
 import type {BrandKit,FarmerProfile} from '../shared/branding';
 import type {ProductDraft} from '../shared/productFlow';
 
 type Screen={id:'overview'}|{id:'design';product?:string;extra?:string}|{id:'new'}|{id:'change'};
-type Props={profile:FarmerProfile;brand:BrandKit;onBack:()=>void;onSaveBrand:(kit:BrandKit,farm:FarmerProfile)=>boolean};
+type Props={profile:FarmerProfile;brand:BrandKit;onBack:()=>void;onSaveBrand:(kit:BrandKit,farm:FarmerProfile)=>boolean;};
 
 const read=(key:string)=>{try{return JSON.parse(workspaceStorage.getItem(key)||'null');}catch{return null;}};
 const templateOf=(item:CatalogueItem):LabelTemplate=>validLabelTemplate(item.product.labelTemplate)?item.product.labelTemplate:'botanical';
@@ -40,6 +44,8 @@ function Wordmark({brand,name}:{brand:BrandKit;name:string}){
 }
 function BrandCard({brand,profile,label}:{brand:BrandKit;profile:FarmerProfile;label?:string}){
  const kit=brand as V2BrandKit;
+ // A brand made in the brand flow shows as its brand kit: logo, mark or pattern, and what it is made of.
+ if(isRefinedBrand(brand)){const selection=brand.refined.selection;return <><div className="yb-card-top"><span className="yb-tag">Main brand</span>{label&&<small>{label}</small>}</div><BrandKitLogos selection={selection} name={profile.farmName}/><dl className="yb-kit-rows">{brandKitRows(selection).map(([term,value])=><div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl></>;}
  return <><div className="yb-card-top"><span className="yb-tag">Main brand</span>{label&&<small>{label}</small>}</div><Wordmark brand={brand} name={profile.farmName}/><div className="yb-brand-meta"><span className="yb-swatches">{brand.concept.colors.slice(0,3).map(color=><i key={color} style={{background:color}}/>)}</span><span>{kit.headingFont||'Bricolage Grotesque'}, {kit.bodyFont||'Figtree'}</span></div><small className="yb-pattern">{(brand as DirectionKit).pattern||patterns[brand.designStyle||'Minimal']||'Leaf pattern'}</small></>;
 }
 function Tick({on}:{on:boolean}){return <span className={`yb-tick ${on?'on':''}`} aria-hidden="true">{on&&<Check size={14} strokeWidth={3}/>}</span>;}
@@ -63,6 +69,10 @@ export default function YourBrandV2({profile,brand,onBack,onSaveBrand}:Props){
  };
  if(screen.id==='design')return <DesignScreen key={screen.product||screen.extra} {...{profile,brand,catalogue,page,footer}} productId={screen.product} extraId={screen.extra} onBack={()=>go({id:'overview'})} onSave={(target,design,name)=>saveDesign(target,design,name,screen.extra)}/>;
  if(screen.id==='new')return <DesignScreen key="new" isNew {...{profile,brand,catalogue,page,footer}} onBack={()=>go({id:'overview'})} onSave={(target,design,name)=>saveDesign(target,design,name)}/>;
+ // A brand made in the brand flow changes in the same flow: Sprout AI's looks for the farm, then Make it yours.
+ // Saving uses one change and comes back here.
+ const toOverview=()=>go({id:'overview'});
+ if(screen.id==='change'&&isRefinedBrand(brand))return <RefinedBrandFlow profile={profile} brand={brand} fresh onBack={toOverview} onExit={toOverview} onHome={onBack} onAddProduct={toOverview} onProducts={toOverview} onProfile={toOverview} onPackaging={toOverview} onSaveBrand={(kit,farm)=>{if(!onSaveBrand(kit,farm))return false;if(persist(catalogue,{...page,changesLeft:Math.max(0,page.changesLeft-1)}))toOverview();return true;}}/>;
  if(screen.id==='change')return <ChangeBrandScreen {...{profile,brand,designs,page,footer}} onBack={()=>go({id:'overview'})} onSave={(kit,ticked)=>{
   if(!onSaveBrand(kit,profile)){setError('Your brand could not be saved. Please try again.');return;}
   const nextCatalogue=catalogue.map(item=>ticked.includes(item.id)?{...item,product:{...item.product,brandIdentity:kit}}:item);
